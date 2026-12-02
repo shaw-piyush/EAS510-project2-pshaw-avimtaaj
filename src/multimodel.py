@@ -33,7 +33,9 @@ train or validation rows.
 """
 
 import argparse
+import datetime
 import json
+import sys
 import time
 
 import numpy as np
@@ -41,7 +43,7 @@ import pandas as pd
 from sklearn.metrics import brier_score_loss
 
 import config
-from src import data, features, routers, splits
+from src import data, features, routers, runinfo, splits
 from src.data import COST_SUFFIX, model_names
 from src.experiment import grid_points
 
@@ -198,6 +200,7 @@ def main(argv=None):
 
     from src import plots  # matplotlib only needed here, not for tests of the logic
 
+    t_start = time.perf_counter()
     profile = config.FULL if args.full else config.SAMPLE
     df = data.load_data(verbose=False) if args.full else data.load_sample()
     out = profile["results_dir"] / "multimodel"
@@ -225,7 +228,28 @@ def main(argv=None):
     suffix = f"{args.features}_{args.routers.replace(',', '-')}"
     for k, parts in tables.items():
         pd.concat(parts).to_csv(out / f"{k}_{suffix}.csv", index=False)
-    print(f"Wrote {out.relative_to(config.ROOT)}/")
+
+    # Provenance, the same way Piyush's runner records it (PRD 7.10), so
+    # every number in these CSVs can be traced to the code that made it.
+    info = {
+        "script": "src/multimodel.py",
+        "argv": argv if argv is not None else sys.argv[1:],
+        "profile": profile["name"],
+        "git_commit": runinfo.git_commit(),
+        "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(
+            timespec="seconds"),
+        "runtime_s": round(time.perf_counter() - t_start, 1),
+        "peak_memory_mb": runinfo.peak_memory_mb(),
+        "seeds": list(profile["seeds"]),
+        "routers": args.routers.split(","),
+        "feature_set": args.features,
+        "grids": {r: profile["grids"][r] for r in args.routers.split(",")},
+        "lambdas": config.MULTIMODEL_LAMBDAS,
+        "n_rows": len(df),
+        **runinfo.versions(),
+    }
+    (out / f"run_info_{suffix}.json").write_text(json.dumps(info, indent=2, default=list) + "\n")
+    print(f"Wrote {out.relative_to(config.ROOT)}/ in {info['runtime_s']} s")
 
 
 if __name__ == "__main__":

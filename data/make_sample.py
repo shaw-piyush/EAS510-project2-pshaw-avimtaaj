@@ -29,7 +29,8 @@ Design choices:
   minimal-columns rule (D10) plus the no-benchmark-id-features rule mean
   there's no reason to ship it.
 
-Don't stage data/sample/ until the TA confirms we may share RouterBench rows.
+Sharing these RouterBench rows in the repo was approved by the course staff
+(confirmed to the team on 2026-11-29); see SAMPLE_INFO.md.
 """
 
 import sys
@@ -145,7 +146,8 @@ def write_info(sample, sizes_mb, path, n_full):
         f"- RouterBench 0-shot, Hugging Face dataset `{config.DATASET_REPO}`, pinned "
         "revision in `config.py`.",
         "- The dataset page lists no license. These rows are shared in this repository "
-        "only with the course staff's permission. [Update with the TA's reply and date.]",
+        "with the course staff's permission (confirmed to the team on 2026-11-29), "
+        "for this course project only.",
         "",
     ]
     path.write_text("\n".join(lines))
@@ -179,7 +181,7 @@ def main():
     too_big = [n for n, mb in sizes_mb.items() if mb >= MAX_FILE_MB]
     if too_big:
         sys.exit(f"Over {MAX_FILE_MB} MB, can't be committed: {too_big}")
-    print("Don't stage data/sample/ until the TA confirms we may share it.")
+    print(f"Wrote {out.relative_to(config.ROOT)}/ (sharing approved by course staff, 2026-11-29)")
 
 
 if __name__ == "__main__":
