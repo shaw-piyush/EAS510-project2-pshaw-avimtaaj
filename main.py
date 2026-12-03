@@ -3,24 +3,41 @@
     python main.py          # SAMPLE profile on data/sample/, offline, < 5 min on CPU
     python main.py --full   # FULL profile: the whole experiment matrix -> results/full/
 
+The sample run (PRD 3.2, 7.8) runs every router on the random split and
+logistic regression on leave-one-benchmark-out, with the SAMPLE grids and
+one seed. It recomputes everything on each run and writes to results/sample/:
+the metrics CSVs, reference policies, test curves and predictions,
+figures/, summary.md (also printed) and run_info.json with the runtime and
+peak memory.
+
 Development flags narrow a run (PRD 7.8), e.g.
     python main.py --full --routers lr --settings lobo --seeds 0
+With the sample, flags replace its plan with exactly what they ask for.
 
 The full run resumes: finished cells are skipped, so rerunning after an
-interruption, or after Avimta's routers are added, only runs what's missing.
-
-The sample run is not wired yet: it waits for data/sample/ (Avimta's
-data/make_sample.py). This file never uses the network (CLAUDE.md rule 9).
+interruption only runs what's missing. This file never uses the network
+(CLAUDE.md rule 9).
 """
 
 import argparse
+import json
 import sys
+import time
+from datetime import datetime, timezone
 
 import config
 
 
 def _csv(cast=str):
     return lambda s: [cast(x) for x in s.split(",") if x]
+
+
+def _shown(path):
+    """A path relative to the repo when it's inside it (shorter to read)."""
+    try:
+        return path.relative_to(config.ROOT)
+    except ValueError:
+        return path
 
 
 def parse_args(argv=None):
@@ -36,25 +53,100 @@ def parse_args(argv=None):
     return parser.parse_args(argv)
 
 
+def sample_plan(args):
+    """(routers, settings) for each run_all call of the sample run.
+
+    PRD 7.8: every router on the random split, plus logistic regression on
+    leave-one-benchmark-out (one router keeps the held-out part fast).
+    None means "every registered router". Development flags replace the plan.
+    """
+    if args.routers or args.settings:
+        return [(args.routers, args.settings)]
+    return [(None, ["random"]), (["lr"], ["lobo"])]
+
+
+# Files a sample run writes. Only these are removed before the next run;
+# anything else in results/sample/ is left alone.
+SAMPLE_OUTPUTS = ["metrics_random.csv", "metrics_lobo.csv", "reference_policies.csv",
+                  "run_info.json", "summary.md"]
+SAMPLE_OUTPUT_GLOBS = ["curves/*.csv", "predictions/*.csv.gz", "figures/*.png"]
+
+
+def clear_sample_outputs(out_dir):
+    """Remove the previous sample run's outputs so every cell is recomputed.
+
+    run_all skips cells already in the metrics files, which is right for the
+    overnight full run but would make a second `python main.py` replay saved
+    results, and the brief says replaying doesn't count (PRD 3.2). Never
+    used on results/full/ (PRD 0.7).
+    """
+    for name in SAMPLE_OUTPUTS:
+        (out_dir / name).unlink(missing_ok=True)
+    for pattern in SAMPLE_OUTPUT_GLOBS:
+        for path in out_dir.glob(pattern):
+            path.unlink()
+
+
+def run_sample(args, profile, t_start, argv):
+    if not config.SAMPLE_CSV.exists():
+        print(f"{_shown(config.SAMPLE_CSV)} is missing. It is part of the "
+              "repository; restore it with git, or rebuild it (needs the full data and the "
+              "embedding cache) with:\n    python data/make_sample.py", file=sys.stderr)
+        return 1
+
+    # Imported here so --help and the missing-data exits stay fast.
+    from src import data, experiment, runinfo, summary
+
+    out = profile["results_dir"]
+    clear_sample_outputs(out)
+    df = data.load_sample()
+    print(f"Sample: {len(df):,} prompts in {df['group'].nunique()} benchmark groups")
+    for router_names, settings in sample_plan(args):
+        experiment.run_all(df, profile, out, router_names=router_names, settings=settings,
+                           seeds=args.seeds)
+    summary.draw_figures(out, profile)
+
+    runtime, peak, commit = (time.perf_counter() - t_start, runinfo.peak_memory_mb(),
+                             runinfo.git_commit())
+    text = summary.write(out, profile, len(df), runtime, peak, commit)
+    # The whole command's runtime and memory (each run_all call records its
+    # own), for the README's measured-resources section (PRD 3.4).
+    info_path = out / "run_info.json"
+    info = json.loads(info_path.read_text())
+    info["main"] = {
+        "command": " ".join(["python main.py", *(sys.argv[1:] if argv is None else argv)]),
+        "runtime_s": round(runtime, 1),
+        "peak_memory_mb": peak,
+        "git_commit": commit,
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    info_path.write_text(json.dumps(info, indent=2) + "\n")
+
+    print()
+    print(text)
+    print(f"Done in {runtime:.0f} s (limit 300 s), peak memory {peak:.0f} MB. "
+          f"Results in {_shown(out)}/")
+    return 0
+
+
 def main(argv=None):
+    t_start = time.perf_counter()
     args = parse_args(argv)
     profile = config.FULL if args.full else config.SAMPLE
     print(f"Profile: {profile['name']}")
     print(f"  seeds:          {args.seeds or profile['seeds']}")
     print(f"  svd_components: {profile['svd_components']}")
-    print(f"  results_dir:    {profile['results_dir'].relative_to(config.ROOT)}")
+    print(f"  results_dir:    {_shown(profile['results_dir'])}")
 
     if not args.full:
-        print("Sample run not wired yet: it waits for data/sample/ "
-              "(Avimta's data/make_sample.py). Exiting.")
-        return 0
+        return run_sample(args, profile, t_start, argv)
 
     if not config.RAW_PICKLE.exists():
-        print(f"{config.RAW_PICKLE.relative_to(config.ROOT)} is missing. Download it with:\n"
+        print(f"{_shown(config.RAW_PICKLE)} is missing. Download it with:\n"
               "    python data/download.py", file=sys.stderr)
         return 1
 
-    # Imported here so the sample path (and --help) stays fast and light.
+    # Imported here so the missing-data exit (and --help) stays fast and light.
     from src import data, experiment
 
     df = data.load_data(verbose=True)
@@ -62,7 +154,7 @@ def main(argv=None):
                                 settings=args.settings, seeds=args.seeds)
     print(f"Done: {counts['ran']} cells run, {counts['skipped']} already finished, "
           f"{counts['total']} in total. Results in "
-          f"{profile['results_dir'].relative_to(config.ROOT)}/")
+          f"{_shown(profile['results_dir'])}/")
     return 0
 
 

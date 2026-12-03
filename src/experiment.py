@@ -375,6 +375,8 @@ def run_all(df, profile, out_dir, router_names=None, feature_sets=None, settings
         **runinfo.versions(),
     }
     info_path = out_dir / "run_info.json"
-    history = json.loads(info_path.read_text())["invocations"] if info_path.exists() else []
-    info_path.write_text(json.dumps({"invocations": history + [info]}, indent=2) + "\n")
+    # Keep any other keys (main.py adds the whole sample run's runtime).
+    record = json.loads(info_path.read_text()) if info_path.exists() else {}
+    record["invocations"] = record.get("invocations", []) + [info]
+    info_path.write_text(json.dumps(record, indent=2) + "\n")
     return counts
