@@ -2,10 +2,10 @@
   "invocations": [
     {
       "profile": "sample",
-      "git_commit": "cca1caf7637f405fcd5ae7d1c30f144a076da524",
-      "timestamp_utc": "2026-12-03T18:34:37+00:00",
-      "runtime_s": 4.5,
-      "peak_memory_mb": 337.2,
+      "git_commit": "fd975556c938b85ab34a060954b28e4281460797",
+      "timestamp_utc": "2026-12-03T20:14:26+00:00",
+      "runtime_s": 4.4,
+      "peak_memory_mb": 320.5,
       "total": 18,
       "ran": 18,
       "skipped": 0,
@@ -146,10 +146,10 @@
     },
     {
       "profile": "sample",
-      "git_commit": "cca1caf7637f405fcd5ae7d1c30f144a076da524",
-      "timestamp_utc": "2026-12-03T18:34:39+00:00",
+      "git_commit": "fd975556c938b85ab34a060954b28e4281460797",
+      "timestamp_utc": "2026-12-03T20:14:27+00:00",
       "runtime_s": 1.4,
-      "peak_memory_mb": 365.0,
+      "peak_memory_mb": 338.8,
       "total": 6,
       "ran": 6,
       "skipped": 0,
@@ -199,9 +199,9 @@
   ],
   "main": {
     "command": "python main.py",
-    "runtime_s": 8.7,
-    "peak_memory_mb": 365.0,
-    "git_commit": "cca1caf7637f405fcd5ae7d1c30f144a076da524",
-    "timestamp_utc": "2026-12-03T18:34:39+00:00"
+    "runtime_s": 11.0,
+    "peak_memory_mb": 350.2,
+    "git_commit": "fd975556c938b85ab34a060954b28e4281460797",
+    "timestamp_utc": "2026-12-03T20:14:30+00:00"
   }
 }
