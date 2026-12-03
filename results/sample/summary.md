@@ -48,5 +48,5 @@ Lift over random routing:
 | mmlu | -0.0228 | -0.0000 | +0.0038 |
 | hellaswag | -0.0115 | +0.0030 | +0.0057 |
 
-Runtime 9 s, peak memory 389 MB, git commit `ecce01928904ed5b7ae5ba060fe453a8dcf54390-dirty`.
+Runtime 9 s, peak memory 365 MB, git commit `cca1caf7637f405fcd5ae7d1c30f144a076da524`.
 Source: `metrics_random.csv`, `metrics_lobo.csv` and `reference_policies.csv` in this folder; figures in `figures/`.
