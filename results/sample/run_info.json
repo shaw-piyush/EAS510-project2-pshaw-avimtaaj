@@ -1,0 +1,207 @@
+{
+  "invocations": [
+    {
+      "profile": "sample",
+      "git_commit": "cca1caf7637f405fcd5ae7d1c30f144a076da524",
+      "timestamp_utc": "2026-12-03T18:34:37+00:00",
+      "runtime_s": 4.5,
+      "peak_memory_mb": 337.2,
+      "total": 18,
+      "ran": 18,
+      "skipped": 0,
+      "routers": [
+        "lr",
+        "knn",
+        "kmeans",
+        "hgb",
+        "rf",
+        "mlp"
+      ],
+      "routers_skipped_no_grid": [],
+      "feature_sets": [
+        "tfidf",
+        "handbuilt",
+        "embedding"
+      ],
+      "settings": [
+        "random"
+      ],
+      "seeds": [
+        0
+      ],
+      "lobo_groups": [],
+      "grids": {
+        "lr": {
+          "C": [
+            0.1,
+            1
+          ],
+          "max_iter": [
+            2000
+          ]
+        },
+        "knn": {
+          "n_neighbors": [
+            15,
+            50
+          ],
+          "weights": [
+            "distance"
+          ]
+        },
+        "kmeans": {
+          "n_clusters": [
+            10,
+            25
+          ],
+          "n_init": [
+            10
+          ]
+        },
+        "hgb": {
+          "learning_rate": [
+            0.05
+          ],
+          "max_leaf_nodes": [
+            15
+          ],
+          "max_iter": [
+            300
+          ],
+          "early_stopping": [
+            true
+          ]
+        },
+        "rf": {
+          "n_estimators": [
+            300
+          ],
+          "max_depth": [
+            null
+          ],
+          "min_samples_leaf": [
+            1
+          ],
+          "n_jobs": [
+            -1
+          ]
+        },
+        "mlp": {
+          "hidden_layer_sizes": [
+            [
+              128
+            ]
+          ],
+          "alpha": [
+            0.0001
+          ],
+          "early_stopping": [
+            true
+          ],
+          "max_iter": [
+            200
+          ]
+        }
+      },
+      "fixed_params": {
+        "lr": {},
+        "knn": {
+          "tfidf": {
+            "metric": "cosine",
+            "scale": false
+          },
+          "embedding": {
+            "metric": "cosine",
+            "scale": false
+          },
+          "handbuilt": {
+            "metric": "euclidean",
+            "scale": true
+          }
+        },
+        "kmeans": {
+          "tfidf": {
+            "scale": false
+          },
+          "embedding": {
+            "scale": false
+          },
+          "handbuilt": {
+            "scale": true
+          }
+        },
+        "hgb": {},
+        "rf": {},
+        "mlp": {}
+      },
+      "svd_components": 128,
+      "n_rows": 2000,
+      "cheap_model": "mistralai/mixtral-8x7b-chat",
+      "strong_model": "gpt-4-1106-preview",
+      "python": "3.14.6",
+      "numpy": "2.5.5",
+      "pandas": "3.1.1",
+      "scikit-learn": "1.9.1",
+      "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O"
+    },
+    {
+      "profile": "sample",
+      "git_commit": "cca1caf7637f405fcd5ae7d1c30f144a076da524",
+      "timestamp_utc": "2026-12-03T18:34:39+00:00",
+      "runtime_s": 1.4,
+      "peak_memory_mb": 365.0,
+      "total": 6,
+      "ran": 6,
+      "skipped": 0,
+      "routers": [
+        "lr"
+      ],
+      "routers_skipped_no_grid": [],
+      "feature_sets": [
+        "tfidf",
+        "handbuilt",
+        "embedding"
+      ],
+      "settings": [
+        "lobo"
+      ],
+      "seeds": [
+        0
+      ],
+      "lobo_groups": [
+        "mmlu",
+        "hellaswag"
+      ],
+      "grids": {
+        "lr": {
+          "C": [
+            0.1,
+            1
+          ],
+          "max_iter": [
+            2000
+          ]
+        }
+      },
+      "fixed_params": {
+        "lr": {}
+      },
+      "svd_components": 128,
+      "n_rows": 2000,
+      "cheap_model": "mistralai/mixtral-8x7b-chat",
+      "strong_model": "gpt-4-1106-preview",
+      "python": "3.14.6",
+      "numpy": "2.5.5",
+      "pandas": "3.1.1",
+      "scikit-learn": "1.9.1",
+      "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O"
+    }
+  ],
+  "main": {
+    "command": "python main.py",
+    "runtime_s": 8.7,
+    "peak_memory_mb": 365.0,
+    "git_commit": "cca1caf7637f405fcd5ae7d1c30f144a076da524",
+    "timestamp_utc": "2026-12-03T18:34:39+00:00"
+  }
+}
