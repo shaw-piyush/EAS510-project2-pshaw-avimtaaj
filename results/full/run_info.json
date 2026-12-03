@@ -1,0 +1,186 @@
+{
+  "invocations": [
+    {
+      "profile": "full",
+      "git_commit": "ecce01928904ed5b7ae5ba060fe453a8dcf54390",
+      "timestamp_utc": "2026-12-02T05:02:15+00:00",
+      "runtime_s": 8352.9,
+      "peak_memory_mb": 4041.1,
+      "total": 720,
+      "ran": 720,
+      "skipped": 0,
+      "routers": [
+        "lr",
+        "knn",
+        "kmeans",
+        "hgb",
+        "rf",
+        "mlp"
+      ],
+      "routers_skipped_no_grid": [],
+      "feature_sets": [
+        "tfidf",
+        "handbuilt",
+        "embedding"
+      ],
+      "settings": [
+        "random",
+        "lobo"
+      ],
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "lobo_groups": [
+        "mmlu",
+        "hellaswag",
+        "arc-challenge",
+        "winogrande",
+        "chinese",
+        "mbpp",
+        "bias_detection"
+      ],
+      "grids": {
+        "lr": {
+          "C": [
+            0.01,
+            0.1,
+            1,
+            10
+          ],
+          "max_iter": [
+            2000
+          ]
+        },
+        "knn": {
+          "n_neighbors": [
+            5,
+            15,
+            50,
+            100,
+            200,
+            400,
+            800,
+            1600
+          ],
+          "weights": [
+            "uniform",
+            "distance"
+          ]
+        },
+        "kmeans": {
+          "n_clusters": [
+            2,
+            3,
+            5,
+            10,
+            25,
+            50,
+            100,
+            200
+          ],
+          "n_init": [
+            10
+          ]
+        },
+        "hgb": {
+          "learning_rate": [
+            0.05,
+            0.1
+          ],
+          "max_leaf_nodes": [
+            15,
+            31
+          ],
+          "max_iter": [
+            300
+          ],
+          "early_stopping": [
+            true
+          ]
+        },
+        "rf": {
+          "n_estimators": [
+            300
+          ],
+          "max_depth": [
+            null,
+            20
+          ],
+          "min_samples_leaf": [
+            1,
+            5
+          ],
+          "n_jobs": [
+            -1
+          ]
+        },
+        "mlp": {
+          "hidden_layer_sizes": [
+            [
+              128
+            ],
+            [
+              256,
+              128
+            ]
+          ],
+          "alpha": [
+            0.0001,
+            0.001,
+            0.01
+          ],
+          "early_stopping": [
+            true
+          ],
+          "max_iter": [
+            200
+          ]
+        }
+      },
+      "fixed_params": {
+        "lr": {},
+        "knn": {
+          "tfidf": {
+            "metric": "cosine",
+            "scale": false
+          },
+          "embedding": {
+            "metric": "cosine",
+            "scale": false
+          },
+          "handbuilt": {
+            "metric": "euclidean",
+            "scale": true
+          }
+        },
+        "kmeans": {
+          "tfidf": {
+            "scale": false
+          },
+          "embedding": {
+            "scale": false
+          },
+          "handbuilt": {
+            "scale": true
+          }
+        },
+        "hgb": {},
+        "rf": {},
+        "mlp": {}
+      },
+      "svd_components": 256,
+      "n_rows": 28572,
+      "cheap_model": "mistralai/mixtral-8x7b-chat",
+      "strong_model": "gpt-4-1106-preview",
+      "python": "3.14.6",
+      "numpy": "2.5.5",
+      "pandas": "3.1.1",
+      "scikit-learn": "1.9.1",
+      "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O"
+    }
+  ]
+}
