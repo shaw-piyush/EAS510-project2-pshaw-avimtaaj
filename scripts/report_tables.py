@@ -4,13 +4,14 @@
 
 Reads only files that real runs saved under results/full/, and writes:
 
-    results/full/summary.md
+    results/full/report_tables.md
         Table 1  LR baseline vs every router, random split (test AUC, lift,
                  paired difference from LR), per feature set
         Table 2  the same for leave-one-benchmark-out
         Table 3  cost at the validation-chosen threshold, random split
         Table 4  reference policies, random split
-        Table 5  multi-model routing: policies and lambda-sweep summary
+        Table 5  multi-model routing: policies, lambda = 0, and the lambda
+                 chosen on validation (read once on test)
         Table 6  multi-model classifiers: Brier score vs a constant guess
         Figure list with alt text
     results/full/figures/quality_cost_random_<features>_seed0.png
@@ -18,9 +19,15 @@ Reads only files that real runs saved under results/full/, and writes:
     results/full/figures/lobo_lift_<features>.png
 
 Why a separate script instead of src/summary.py: summary.py is Piyush's and
-writes the short summary that `python main.py` prints for the sample; the
+writes the short summary.md that `python main.py` (and `--full`) prints; the
 report needs more (both settings, paired differences from the baseline, the
 multi-model tables), and his file isn't Avimta's to change.
+
+Why report_tables.md and not summary.md: `python main.py --full` writes
+results/full/summary.md, so sharing that name would make each script
+overwrite the other's output. The quality_cost_random_* figures are drawn by
+the same summary.draw_figures call in both, so they come out identical and
+sharing them is harmless.
 
 Conventions, so every cell means the same thing:
 - "mean ± std" is over the 5 seeds (std with ddof=1). A seed is the unit
@@ -37,7 +44,6 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -130,22 +136,23 @@ def multimodel_tables(suffix):
     for p in ["always_cheapest", "always_strongest", "oracle"]:
         sel = ref[ref["policy"] == p]
         lines.append(f"| {p.replace('_', '-')} | {fmt(sel['quality'])} | {fmt(sel['cost_pct'], '.2f')} |")
+    # λ is never chosen by looking at test (Piyush's review of PR #12):
+    # λ = 0 is fixed in advance, and the operating point is the λ that
+    # multimodel.choose_lambda picked on VALIDATION, read once on test.
+    sel = pd.read_csv(MM / f"selected_{suffix}.csv")
     for r in names:
-        q0, c0, match, best_q = [], [], [], []
+        q0, c0 = [], []
         for seed in sorted(pol["seed"].unique()):
             c = pd.read_csv(MM / "curves" / f"tfidf_{r}_seed{seed}.csv")
-            strong_q = pol[(pol["router"] == r) & (pol["seed"] == seed)
-                           & (pol["policy"] == "always_strongest")]["quality"].item()
             q0.append(c.loc[c["lambda"] == 0, "quality"].item())
             c0.append(c.loc[c["lambda"] == 0, "cost_pct"].item())
-            best_q.append(c["quality"].max())
-            ok = c[c["quality"] >= strong_q]
-            match.append(ok["cost_pct"].min() if len(ok) else np.nan)
-        n_ok = int(np.isfinite(match).sum())
+        s = sel[sel["router"] == r]
+        val_met = int(s["val_met"].astype(str).str.lower().eq("true").sum())
+        test_met = int(s["test_met"].astype(str).str.lower().eq("true").sum())
         lines.append(f"| {r} router, λ = 0 | {fmt(q0)} | {fmt(c0, '.2f')} |")
-        lines.append(f"| {r} router, best λ point | {fmt(best_q)} | n/a |")
-        lines.append(f"| {r} router, cheapest λ point matching always-strongest quality "
-                     f"({n_ok}/{len(match)} seeds) | ≥ always-strongest | {fmt(match, '.2f')} |")
+        lines.append(f"| {r} router, λ chosen on validation (one λ per seed; target reached on "
+                     f"validation {val_met}/{len(s)}, on test {test_met}/{len(s)} seeds) | "
+                     f"{fmt(s['quality'])} | {fmt(s['cost_pct'], '.2f')} |")
 
     b = brier.groupby(["router", "model"]).agg(
         test=("test_brier", lambda x: fmt(x)), const=("test_brier_constant", lambda x: fmt(x)),
@@ -267,12 +274,14 @@ def main():
         *[f"- `{p}`: {alt}" for p, alt in figs],
         "",
         "Sources: `metrics_random.csv`, `metrics_lobo.csv`, `reference_policies.csv`, "
-        f"`multimodel/policies_{mm_suffix}.csv`, `multimodel/brier_{mm_suffix}.csv`, "
+        f"`multimodel/policies_{mm_suffix}.csv`, `multimodel/selected_{mm_suffix}.csv`, "
+        f"`multimodel/brier_{mm_suffix}.csv`, "
         "`multimodel/curves/`.",
         "",
     ]
-    (OUT / "summary.md").write_text("\n".join(lines))
-    print(f"Wrote {(OUT / 'summary.md').relative_to(config.ROOT)} and {len(figs)} figure paths checked")
+    path = OUT / "report_tables.md"  # not summary.md: main.py --full writes that one
+    path.write_text("\n".join(lines))
+    print(f"Wrote {path.relative_to(config.ROOT)} and {len(figs)} figure paths checked")
 
 
 if __name__ == "__main__":
