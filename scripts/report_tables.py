@@ -10,8 +10,8 @@ Reads only files that real runs saved under results/full/, and writes:
         Table 2  the same for leave-one-benchmark-out
         Table 3  cost at the validation-chosen threshold, random split
         Table 4  reference policies, random split
-        Table 5  multi-model routing: policies, lambda = 0, and the lambda
-                 chosen on validation (read once on test)
+        Table 5  multi-model routing: policies, lambda = 0, and two points
+                 read off the test curve (labelled optimistic)
         Table 6  multi-model classifiers: Brier score vs a constant guess
         Figure list with alt text
     results/full/figures/quality_cost_random_<features>_seed0.png
@@ -136,23 +136,32 @@ def multimodel_tables(suffix):
     for p in ["always_cheapest", "always_strongest", "oracle"]:
         sel = ref[ref["policy"] == p]
         lines.append(f"| {p.replace('_', '-')} | {fmt(sel['quality'])} | {fmt(sel['cost_pct'], '.2f')} |")
-    # λ is never chosen by looking at test (Piyush's review of PR #12):
-    # λ = 0 is fixed in advance, and the operating point is the λ that
-    # multimodel.choose_lambda picked on VALIDATION, read once on test.
-    sel = pd.read_csv(MM / f"selected_{suffix}.csv")
+    # λ = 0 is fixed in advance, so it is a fair operating point. The other
+    # two rows are READ OFF THE TEST CURVE (Piyush's review of PR #12): they
+    # pick λ by looking at test results, so they are optimistic upper bounds,
+    # like the two-model Cost@95% read off the test curve, not points we
+    # would choose. The frozen multi-model runs (commit 557f64e) predate the
+    # validation-λ code in src/multimodel.py, so no validation choice exists
+    # for them, and the team decided not to rerun them.
     for r in names:
-        q0, c0 = [], []
+        q0, c0, best_q, match = [], [], [], []
         for seed in sorted(pol["seed"].unique()):
             c = pd.read_csv(MM / "curves" / f"tfidf_{r}_seed{seed}.csv")
+            strong_q = pol[(pol["router"] == r) & (pol["seed"] == seed)
+                           & (pol["policy"] == "always_strongest")]["quality"].item()
             q0.append(c.loc[c["lambda"] == 0, "quality"].item())
             c0.append(c.loc[c["lambda"] == 0, "cost_pct"].item())
-        s = sel[sel["router"] == r]
-        val_met = int(s["val_met"].astype(str).str.lower().eq("true").sum())
-        test_met = int(s["test_met"].astype(str).str.lower().eq("true").sum())
+            best_q.append(c["quality"].max())
+            ok = c[c["quality"] >= strong_q]
+            if len(ok):  # seeds where no λ reaches always-strongest are left out
+                match.append(ok["cost_pct"].min())
+        n = len(q0)
         lines.append(f"| {r} router, λ = 0 | {fmt(q0)} | {fmt(c0, '.2f')} |")
-        lines.append(f"| {r} router, λ chosen on validation (one λ per seed; target reached on "
-                     f"validation {val_met}/{len(s)}, on test {test_met}/{len(s)} seeds) | "
-                     f"{fmt(s['quality'])} | {fmt(s['cost_pct'], '.2f')} |")
+        lines.append(f"| {r} router, highest test quality over the λ sweep (read off the test "
+                     f"curve, optimistic) | {fmt(best_q)} | n/a |")
+        lines.append(f"| {r} router, cheapest λ reaching always-strongest quality (read off the "
+                     f"test curve, optimistic; mean over the {len(match)}/{n} seeds where some λ "
+                     f"reaches it) | ≥ always-strongest | {fmt(match, '.2f')} |")
 
     b = brier.groupby(["router", "model"]).agg(
         test=("test_brier", lambda x: fmt(x)), const=("test_brier_constant", lambda x: fmt(x)),
@@ -254,13 +263,14 @@ def main():
         "## Two-model routing, leave-one-benchmark-out",
         "",
         "Held-out benchmarks (test prompts): " + ", ".join(f"{g} ({int(n):,})" for g, n in held.items())
-        + ". A seed's value is the mean over these benchmarks.",
+        + ". A seed's value is the mean over these benchmarks; ± is the std over the 5 seed values "
+        "(not over all 35 benchmark-and-seed runs).",
         "",
         *baseline_table(lobo, "lift", "Table 2. LR baseline vs comparison routers: lift over random routing, leave-one-benchmark-out"),
         "",
         "## Multi-model routing (TF-IDF, candidates on the training cost-quality frontier)",
         "",
-        "**Table 5. Multi-model routing on test (cost as % of always-strongest)**",
+        "**Table 5. Multi-model routing on test (cost as % of always-strongest). Rows marked optimistic choose λ by looking at test results; only λ = 0 is fixed in advance.**",
         "",
         *mm_lines,
         "",
@@ -274,7 +284,7 @@ def main():
         *[f"- `{p}`: {alt}" for p, alt in figs],
         "",
         "Sources: `metrics_random.csv`, `metrics_lobo.csv`, `reference_policies.csv`, "
-        f"`multimodel/policies_{mm_suffix}.csv`, `multimodel/selected_{mm_suffix}.csv`, "
+        f"`multimodel/policies_{mm_suffix}.csv`, "
         f"`multimodel/brier_{mm_suffix}.csv`, "
         "`multimodel/curves/`.",
         "",
