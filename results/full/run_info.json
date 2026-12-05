@@ -2,10 +2,10 @@
   "invocations": [
     {
       "profile": "full",
-      "git_commit": "ecce01928904ed5b7ae5ba060fe453a8dcf54390",
-      "timestamp_utc": "2026-12-02T05:02:15+00:00",
-      "runtime_s": 8352.9,
-      "peak_memory_mb": 4041.1,
+      "git_commit": "557f64ef39597caeb87ed252793a52c26726969e",
+      "timestamp_utc": "2026-12-05T21:48:24+00:00",
+      "runtime_s": 7547.7,
+      "peak_memory_mb": 3667.8,
       "total": 720,
       "ran": 720,
       "skipped": 0,
@@ -46,6 +46,9 @@
       "grids": {
         "lr": {
           "C": [
+            1e-05,
+            0.0001,
+            0.001,
             0.01,
             0.1,
             1,
@@ -182,5 +185,12 @@
       "scikit-learn": "1.9.1",
       "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O"
     }
-  ]
+  ],
+  "main": {
+    "command": "python main.py --full --results-dir frozen",
+    "runtime_s": 7559.9,
+    "peak_memory_mb": 3667.8,
+    "git_commit": "557f64ef39597caeb87ed252793a52c26726969e",
+    "timestamp_utc": "2026-12-05T21:48:35+00:00"
+  }
 }
