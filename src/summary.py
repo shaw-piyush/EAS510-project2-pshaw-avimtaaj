@@ -126,6 +126,7 @@ def write(out_dir, profile, n_rows, runtime_s, peak_mb, commit=None):
     if len(lobo):
         sizes = lobo.drop_duplicates("heldout").set_index("heldout")["n_test"]
         held = ", ".join(f"{g} ({n:,})" for g, n in sizes.items())
+        several = lobo["router"].nunique() > 1
         lines += [
             "",
             f"## Leave-one-benchmark-out ({', '.join(_ordered(lobo['router'], list(routers.ROUTERS)))})",
@@ -135,7 +136,15 @@ def write(out_dir, profile, n_rows, runtime_s, peak_mb, commit=None):
             f"{config.HELDOUT_MIN_CHEAP_RIGHT} each of cheap-right and cheap-wrong are held "
             "out (D3).",
             "",
-            "Lift over random routing:",
+        ]
+        # With several routers (the full run), one row per router first; the
+        # per-benchmark table then averages over routers and says so.
+        if several:
+            lines += ["Lift over random routing, per router (over held-out benchmarks and seeds):",
+                      "", *_table(lobo, "router", "Router", lambda s: _fmt(s["lift"], "+.4f")), ""]
+        lines += [
+            "Lift over random routing, per held-out benchmark"
+            + (" (over routers and seeds):" if several else ":"),
             "",
             *_table(lobo, "heldout", "Held out", lambda s: _fmt(s["lift"], "+.4f")),
         ]
@@ -144,7 +153,7 @@ def write(out_dir, profile, n_rows, runtime_s, peak_mb, commit=None):
         f"Runtime {runtime_s:.0f} s, peak memory {peak_mb:.0f} MB"
         + (f", git commit `{commit}`" if commit else "") + ".",
         "Source: `metrics_random.csv`, `metrics_lobo.csv` and `reference_policies.csv` in "
-        "this folder; figures in `figures/`.",
+        "this folder; figures in `figures/`; analysis tables in `analysis/analysis.md`.",
         "",
     ]
     text = "\n".join(lines)

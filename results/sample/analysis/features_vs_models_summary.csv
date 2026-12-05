@@ -1,0 +1,3 @@
+setting,n_cells,router_means_range,best_router,worst_router,feature_set_means_range,best_feature_set,worst_feature_set,typical_seed_std,best_cell,best_cell_lift,worst_cell,worst_cell_lift
+random,18,0.010221474426803136,knn,mlp,0.0016717571134264864,tfidf,handbuilt,,knn / embedding,0.033163579428752143,lr / embedding,0.012404749691949934
+lobo,3,0.0,lr,lr,0.021891622976772773,embedding,tfidf,,lr / embedding,0.004752680723507097,lr / tfidf,-0.017138942253265677

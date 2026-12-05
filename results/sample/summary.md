@@ -41,12 +41,12 @@ Reference policies on the same test split:
 
 Each row holds out one benchmark as the whole test set: mmlu (860), hellaswag (626) prompts. Only benchmarks with at least 250 prompts and 20 each of cheap-right and cheap-wrong are held out (D3).
 
-Lift over random routing:
+Lift over random routing, per held-out benchmark:
 
 | Held out | tfidf | handbuilt | embedding |
 |---|---|---|---|
 | mmlu | -0.0228 | -0.0000 | +0.0038 |
 | hellaswag | -0.0115 | +0.0030 | +0.0057 |
 
-Runtime 9 s, peak memory 365 MB, git commit `cca1caf7637f405fcd5ae7d1c30f144a076da524`.
-Source: `metrics_random.csv`, `metrics_lobo.csv` and `reference_policies.csv` in this folder; figures in `figures/`.
+Runtime 11 s, peak memory 350 MB, git commit `fd975556c938b85ab34a060954b28e4281460797`.
+Source: `metrics_random.csv`, `metrics_lobo.csv` and `reference_policies.csv` in this folder; figures in `figures/`; analysis tables in `analysis/analysis.md`.
