@@ -219,8 +219,16 @@ TARGET_QUALITY_FRAC = 0.95
 # neighbours and falling by 1,600, and k-means' best count anywhere from 2
 # to 200. The widened grids put those peaks inside the range. Grids are
 # still selected on validation only; the test split is touched once.
+#
+# LR's C widened downwards on 2026-12-03 (Piyush's decision). With the PRD
+# grid (0.01 to 10), the full run picked an edge value in 112 of 120 LR
+# cells. A validation-only check (all 40 splits of the full run, all feature
+# sets, test never scored) found TF-IDF and embeddings doing best with much
+# stronger regularization: validation lift peaks near C = 1e-4 and falls
+# again by 1e-5. Hand-built features are flat from C = 1 to 1000, so the top
+# stays at 10. The wider grid puts the TF-IDF/embedding peak inside the range.
 GRIDS_FULL = {
-    "lr": {"C": [0.01, 0.1, 1, 10], "max_iter": [2000]},
+    "lr": {"C": [1e-5, 1e-4, 1e-3, 0.01, 0.1, 1, 10], "max_iter": [2000]},
     "knn": {"n_neighbors": [5, 15, 50, 100, 200, 400, 800, 1600],
             "weights": ["uniform", "distance"]},
     "kmeans": {"n_clusters": [2, 3, 5, 10, 25, 50, 100, 200], "n_init": [10]},
@@ -252,6 +260,12 @@ GRIDS_SAMPLE = {
 }
 
 SELECTION_METRIC = "val_curve_auc"
+
+# Permutation importance of the hand-built features (src/analysis.py, PRD
+# Dec 2): shuffles per feature on the validation set. Five keeps the cost
+# small (13 features x 5 shuffles per seed) while averaging out one unlucky
+# shuffle; the spread over the five seeds is reported beside the mean.
+IMPORTANCE_REPEATS = 5
 
 # Fixed router settings per feature set (PRD 7.4-7.5). Not tuned: they follow
 # from what the features are. src/experiment.py adds them to every grid point.

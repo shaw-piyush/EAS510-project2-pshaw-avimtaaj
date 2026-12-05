@@ -7,16 +7,21 @@ The sample run (PRD 3.2, 7.8) runs every router on the random split and
 logistic regression on leave-one-benchmark-out, with the SAMPLE grids and
 one seed. It recomputes everything on each run and writes to results/sample/:
 the metrics CSVs, reference policies, test curves and predictions,
-figures/, summary.md (also printed) and run_info.json with the runtime and
-peak memory.
+figures/, analysis/ (src/analysis.py), summary.md (also printed) and
+run_info.json with the runtime and peak memory.
+
+The full run writes the same files to results/full/. It resumes: finished
+cells are skipped, so rerunning after an interruption only runs what's
+missing, and the figures, analysis and summary are redrawn from every
+finished cell.
 
 Development flags narrow a run (PRD 7.8), e.g.
     python main.py --full --routers lr --settings lobo --seeds 0
 With the sample, flags replace its plan with exactly what they ask for.
+--results-dir writes somewhere else, e.g. an empty folder for the results
+freeze rerun (PRD Dec 2), so nothing is skipped.
 
-The full run resumes: finished cells are skipped, so rerunning after an
-interruption only runs what's missing. This file never uses the network
-(CLAUDE.md rule 9).
+This file never uses the network (CLAUDE.md rule 9).
 """
 
 import argparse
@@ -24,6 +29,7 @@ import json
 import sys
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 import config
 
@@ -50,6 +56,8 @@ def parse_args(argv=None):
                         help="comma-separated settings: random, lobo (default: both)")
     parser.add_argument("--seeds", type=_csv(int), default=None,
                         help="comma-separated seeds (default: the profile's seeds)")
+    parser.add_argument("--results-dir", type=Path, default=None,
+                        help="write results here instead of the profile's folder")
     return parser.parse_args(argv)
 
 
@@ -69,7 +77,8 @@ def sample_plan(args):
 # anything else in results/sample/ is left alone.
 SAMPLE_OUTPUTS = ["metrics_random.csv", "metrics_lobo.csv", "reference_policies.csv",
                   "run_info.json", "summary.md"]
-SAMPLE_OUTPUT_GLOBS = ["curves/*.csv", "predictions/*.csv.gz", "figures/*.png"]
+SAMPLE_OUTPUT_GLOBS = ["curves/*.csv", "predictions/*.csv.gz", "figures/*.png",
+                       "analysis/*.csv", "analysis/analysis.md"]
 
 
 def clear_sample_outputs(out_dir):
@@ -94,23 +103,46 @@ def run_sample(args, profile, t_start, argv):
               "embedding cache) with:\n    python data/make_sample.py", file=sys.stderr)
         return 1
 
-    # Imported here so --help and the missing-data exits stay fast.
-    from src import data, experiment, runinfo, summary
-
     out = profile["results_dir"]
+    # The sample run clears its previous outputs first, so it must never
+    # point at the full results (PRD 0.7).
+    if Path(out).resolve() == config.RESULTS_FULL.resolve():
+        print("The sample run clears its output folder first, so it won't write to "
+              f"{_shown(config.RESULTS_FULL)}/. Use --full, or another --results-dir.",
+              file=sys.stderr)
+        return 1
+
+    # Imported here so --help and the missing-data exits stay fast.
+    from src import data, experiment
+
     clear_sample_outputs(out)
     df = data.load_sample()
     print(f"Sample: {len(df):,} prompts in {df['group'].nunique()} benchmark groups")
     for router_names, settings in sample_plan(args):
         experiment.run_all(df, profile, out, router_names=router_names, settings=settings,
                            seeds=args.seeds)
-    summary.draw_figures(out, profile)
+    runtime, peak = finish(df, profile, out, t_start, argv)
+    print(f"Done in {runtime:.0f} s (limit 300 s), peak memory {peak:.0f} MB. "
+          f"Results in {_shown(out)}/")
+    return 0
 
+
+def finish(df, profile, out, t_start, argv):
+    """After the runs: figures, analysis tables, summary.md (printed), and the
+    whole command's runtime and memory in run_info.json. Returns (runtime, peak).
+
+    Everything here reads the files the runs saved, so the printed numbers,
+    tables and figures can't disagree with the metrics CSVs.
+    """
+    from src import analysis, runinfo, summary
+
+    summary.draw_figures(out, profile)
+    analysis.run(df, out, profile)
     runtime, peak, commit = (time.perf_counter() - t_start, runinfo.peak_memory_mb(),
                              runinfo.git_commit())
     text = summary.write(out, profile, len(df), runtime, peak, commit)
-    # The whole command's runtime and memory (each run_all call records its
-    # own), for the README's measured-resources section (PRD 3.4).
+    # Each run_all call records its own invocation; this is the whole
+    # command, for the README's measured-resources section (PRD 3.4).
     info_path = out / "run_info.json"
     info = json.loads(info_path.read_text())
     info["main"] = {
@@ -121,18 +153,17 @@ def run_sample(args, profile, t_start, argv):
         "timestamp_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
     info_path.write_text(json.dumps(info, indent=2) + "\n")
-
     print()
     print(text)
-    print(f"Done in {runtime:.0f} s (limit 300 s), peak memory {peak:.0f} MB. "
-          f"Results in {_shown(out)}/")
-    return 0
+    return runtime, peak
 
 
 def main(argv=None):
     t_start = time.perf_counter()
     args = parse_args(argv)
     profile = config.FULL if args.full else config.SAMPLE
+    if args.results_dir is not None:
+        profile = dict(profile, results_dir=args.results_dir)
     print(f"Profile: {profile['name']}")
     print(f"  seeds:          {args.seeds or profile['seeds']}")
     print(f"  svd_components: {profile['svd_components']}")
@@ -150,11 +181,19 @@ def main(argv=None):
     from src import data, experiment
 
     df = data.load_data(verbose=True)
-    counts = experiment.run_all(df, profile, profile["results_dir"], router_names=args.routers,
-                                settings=args.settings, seeds=args.seeds)
+    out = profile["results_dir"]
+    try:
+        counts = experiment.run_all(df, profile, out, router_names=args.routers,
+                                    settings=args.settings, seeds=args.seeds)
+    except RuntimeError as err:
+        # A saved cell was made with other settings (config changed since).
+        # Results are never overwritten; say how to get a fresh run.
+        print(f"{err}\nTo rerun with the current config, write to an empty folder:\n"
+              "    python main.py --full --results-dir <empty folder>", file=sys.stderr)
+        return 1
+    finish(df, profile, out, t_start, argv)
     print(f"Done: {counts['ran']} cells run, {counts['skipped']} already finished, "
-          f"{counts['total']} in total. Results in "
-          f"{_shown(profile['results_dir'])}/")
+          f"{counts['total']} in total. Results in {_shown(out)}/")
     return 0
 
 
