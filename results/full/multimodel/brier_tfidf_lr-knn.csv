@@ -1,0 +1,51 @@
+model,best_params,val_brier,test_brier,test_brier_constant,test_accuracy_rate,seed,feature_set,router
+mistralai/mistral-7b-chat,"{""C"": 0.01, ""max_iter"": 2000}",0.1929721826687217,0.18112632179205437,0.1935282667837144,0.2620158656089594,0,tfidf,lr
+WizardLM/WizardLM-13B-V1.2,"{""C"": 0.01, ""max_iter"": 2000}",0.22372221911187729,0.22242742676626845,0.24176404666355578,0.4092393840410639,0,tfidf,lr
+mistralai/mixtral-8x7b-chat,"{""C"": 0.01, ""max_iter"": 2000}",0.2051707071299626,0.2150630064980127,0.2474131418012132,0.5508632757816145,0,tfidf,lr
+zero-one-ai/Yi-34B-Chat,"{""C"": 0.01, ""max_iter"": 2000}",0.18384827692780492,0.18366104571246275,0.2188230712634158,0.6766215585627625,0,tfidf,lr
+gpt-4-1106-preview,"{""C"": 0.01, ""max_iter"": 2000}",0.13218286157118203,0.13831439133703313,0.15064119398973402,0.8152123191787214,0,tfidf,lr
+mistralai/mistral-7b-chat,"{""C"": 0.01, ""max_iter"": 2000}",0.1870830533547754,0.18997992215281154,0.20122377618175458,0.2790480634624358,1,tfidf,lr
+WizardLM/WizardLM-13B-V1.2,"{""C"": 10, ""max_iter"": 2000}",0.22083117019768173,0.22506647639111976,0.24306897567428842,0.416472235184321,1,tfidf,lr
+mistralai/mixtral-8x7b-chat,"{""C"": 10, ""max_iter"": 2000}",0.2126411350595566,0.21017298294865852,0.24724682842627158,0.5524965002333178,1,tfidf,lr
+zero-one-ai/Yi-34B-Chat,"{""C"": 0.01, ""max_iter"": 2000}",0.18340147346751223,0.18366161142713935,0.21970574719085398,0.6740550629958003,1,tfidf,lr
+gpt-4-1106-preview,"{""C"": 0.01, ""max_iter"": 2000}",0.1351487347370832,0.13408962578925107,0.14725990893957072,0.8205786280914605,1,tfidf,lr
+mistralai/mistral-7b-chat,"{""C"": 0.01, ""max_iter"": 2000}",0.19150615506371407,0.19125196278422785,0.20211639277648155,0.2809146056929538,2,tfidf,lr
+WizardLM/WizardLM-13B-V1.2,"{""C"": 0.01, ""max_iter"": 2000}",0.22435459260521676,0.22230215579391296,0.24172031201936542,0.40900606626224917,2,tfidf,lr
+mistralai/mixtral-8x7b-chat,"{""C"": 0.01, ""max_iter"": 2000}",0.21042281038478095,0.21245734688803808,0.24830530999416708,0.542230517965469,2,tfidf,lr
+zero-one-ai/Yi-34B-Chat,"{""C"": 1, ""max_iter"": 2000}",0.1809799525476313,0.18527569530664337,0.21938713906556234,0.6749883341110593,2,tfidf,lr
+gpt-4-1106-preview,"{""C"": 0.01, ""max_iter"": 2000}",0.1341280470726171,0.13805053779135124,0.15241767630424638,0.8124125058329444,2,tfidf,lr
+mistralai/mistral-7b-chat,"{""C"": 0.01, ""max_iter"": 2000}",0.18353415049658622,0.1874654927604801,0.2004591397480168,0.2774148390107326,3,tfidf,lr
+WizardLM/WizardLM-13B-V1.2,"{""C"": 10, ""max_iter"": 2000}",0.2215580761830036,0.223608838217404,0.24123346613975732,0.4062062529164722,3,tfidf,lr
+mistralai/mixtral-8x7b-chat,"{""C"": 0.01, ""max_iter"": 2000}",0.21238491358329378,0.210030973945786,0.24786235484717684,0.5468968735417639,3,tfidf,lr
+zero-one-ai/Yi-34B-Chat,"{""C"": 0.01, ""max_iter"": 2000}",0.18364836566437,0.18755981136600025,0.22043249976668225,0.6719552029864676,3,tfidf,lr
+gpt-4-1106-preview,"{""C"": 0.01, ""max_iter"": 2000}",0.12875376786104134,0.1377248732948055,0.15225767028931406,0.8126458236117592,3,tfidf,lr
+mistralai/mistral-7b-chat,"{""C"": 0.01, ""max_iter"": 2000}",0.18647153779303227,0.185443886380912,0.19625276251516569,0.2680821278581428,4,tfidf,lr
+WizardLM/WizardLM-13B-V1.2,"{""C"": 0.01, ""max_iter"": 2000}",0.21822343312758927,0.22183419181923722,0.24124621050863276,0.4062062529164722,4,tfidf,lr
+mistralai/mixtral-8x7b-chat,"{""C"": 10, ""max_iter"": 2000}",0.20815197745335715,0.20516433097615275,0.24746669830028,0.550396640223985,4,tfidf,lr
+zero-one-ai/Yi-34B-Chat,"{""C"": 0.01, ""max_iter"": 2000}",0.1833622418275494,0.18261861447383845,0.2177025254316379,0.679888007466169,4,tfidf,lr
+gpt-4-1106-preview,"{""C"": 0.01, ""max_iter"": 2000}",0.13981885254158893,0.13342803222831504,0.146065656220252,0.8224451703219785,4,tfidf,lr
+mistralai/mistral-7b-chat,"{""metric"": ""cosine"", ""n_neighbors"": 200, ""scale"": false, ""weights"": ""uniform""}",0.1905221826878208,0.18099641857209517,0.1935282667837144,0.2620158656089594,0,tfidf,knn
+WizardLM/WizardLM-13B-V1.2,"{""metric"": ""cosine"", ""n_neighbors"": 100, ""scale"": false, ""weights"": ""uniform""}",0.22408408772748487,0.2240788380774615,0.24176404666355578,0.4092393840410639,0,tfidf,knn
+mistralai/mixtral-8x7b-chat,"{""metric"": ""cosine"", ""n_neighbors"": 100, ""scale"": false, ""weights"": ""distance""}",0.20625496562141152,0.21535641129362967,0.2474131418012132,0.5508632757816145,0,tfidf,knn
+zero-one-ai/Yi-34B-Chat,"{""metric"": ""cosine"", ""n_neighbors"": 50, ""scale"": false, ""weights"": ""uniform""}",0.18585179654689687,0.18703453103126458,0.2188230712634158,0.6766215585627625,0,tfidf,knn
+gpt-4-1106-preview,"{""metric"": ""cosine"", ""n_neighbors"": 200, ""scale"": false, ""weights"": ""distance""}",0.13156838978923197,0.1382966512129347,0.15064119398973402,0.8152123191787214,0,tfidf,knn
+mistralai/mistral-7b-chat,"{""metric"": ""cosine"", ""n_neighbors"": 200, ""scale"": false, ""weights"": ""uniform""}",0.1867493525431638,0.1894876516565562,0.20122377618175458,0.2790480634624358,1,tfidf,knn
+WizardLM/WizardLM-13B-V1.2,"{""metric"": ""cosine"", ""n_neighbors"": 100, ""scale"": false, ""weights"": ""uniform""}",0.22067328511432568,0.22666945870275315,0.24306897567428842,0.416472235184321,1,tfidf,knn
+mistralai/mixtral-8x7b-chat,"{""metric"": ""cosine"", ""n_neighbors"": 100, ""scale"": false, ""weights"": ""distance""}",0.21450600802206102,0.2117622922643202,0.24724682842627158,0.5524965002333178,1,tfidf,knn
+zero-one-ai/Yi-34B-Chat,"{""metric"": ""cosine"", ""n_neighbors"": 50, ""scale"": false, ""weights"": ""uniform""}",0.18533243117125525,0.18681101259916005,0.21970574719085398,0.6740550629958003,1,tfidf,knn
+gpt-4-1106-preview,"{""metric"": ""cosine"", ""n_neighbors"": 200, ""scale"": false, ""weights"": ""distance""}",0.13650840959816557,0.13178649089609132,0.14725990893957072,0.8205786280914605,1,tfidf,knn
+mistralai/mistral-7b-chat,"{""metric"": ""cosine"", ""n_neighbors"": 100, ""scale"": false, ""weights"": ""uniform""}",0.19028322445170323,0.1913325944937004,0.20211639277648155,0.2809146056929538,2,tfidf,knn
+WizardLM/WizardLM-13B-V1.2,"{""metric"": ""cosine"", ""n_neighbors"": 100, ""scale"": false, ""weights"": ""uniform""}",0.22551805879608028,0.22299888007466168,0.24172031201936542,0.40900606626224917,2,tfidf,knn
+mistralai/mixtral-8x7b-chat,"{""metric"": ""cosine"", ""n_neighbors"": 50, ""scale"": false, ""weights"": ""uniform""}",0.2120782081194587,0.21402137190853943,0.24830530999416708,0.542230517965469,2,tfidf,knn
+zero-one-ai/Yi-34B-Chat,"{""metric"": ""cosine"", ""n_neighbors"": 100, ""scale"": false, ""weights"": ""distance""}",0.18301685708844773,0.18635277436275519,0.21938713906556234,0.6749883341110593,2,tfidf,knn
+gpt-4-1106-preview,"{""metric"": ""cosine"", ""n_neighbors"": 200, ""scale"": false, ""weights"": ""distance""}",0.134154358755741,0.13859523447583888,0.15241767630424638,0.8124125058329444,2,tfidf,knn
+mistralai/mistral-7b-chat,"{""metric"": ""cosine"", ""n_neighbors"": 100, ""scale"": false, ""weights"": ""uniform""}",0.18239052729818012,0.18717673821745218,0.2004591397480168,0.2774148390107326,3,tfidf,knn
+WizardLM/WizardLM-13B-V1.2,"{""metric"": ""cosine"", ""n_neighbors"": 100, ""scale"": false, ""weights"": ""uniform""}",0.22290720951936538,0.22390158656089595,0.24123346613975732,0.4062062529164722,3,tfidf,knn
+mistralai/mixtral-8x7b-chat,"{""metric"": ""cosine"", ""n_neighbors"": 200, ""scale"": false, ""weights"": ""distance""}",0.21373616898866024,0.21157745559171987,0.24786235484717684,0.5468968735417639,3,tfidf,knn
+zero-one-ai/Yi-34B-Chat,"{""metric"": ""cosine"", ""n_neighbors"": 200, ""scale"": false, ""weights"": ""distance""}",0.18695060218990803,0.18620447132471282,0.22043249976668225,0.6719552029864676,3,tfidf,knn
+gpt-4-1106-preview,"{""metric"": ""cosine"", ""n_neighbors"": 400, ""scale"": false, ""weights"": ""distance""}",0.13035984170346673,0.13790612617239287,0.15225767028931406,0.8126458236117592,3,tfidf,knn
+mistralai/mistral-7b-chat,"{""metric"": ""cosine"", ""n_neighbors"": 200, ""scale"": false, ""weights"": ""uniform""}",0.18642697736817546,0.18448307279514697,0.19625276251516569,0.2680821278581428,4,tfidf,knn
+WizardLM/WizardLM-13B-V1.2,"{""metric"": ""cosine"", ""n_neighbors"": 100, ""scale"": false, ""weights"": ""uniform""}",0.21985373308446104,0.22145986934204387,0.24124621050863276,0.4062062529164722,4,tfidf,knn
+mistralai/mixtral-8x7b-chat,"{""metric"": ""cosine"", ""n_neighbors"": 100, ""scale"": false, ""weights"": ""distance""}",0.20887205209695817,0.20608868630199895,0.24746669830028,0.550396640223985,4,tfidf,knn
+zero-one-ai/Yi-34B-Chat,"{""metric"": ""cosine"", ""n_neighbors"": 50, ""scale"": false, ""weights"": ""uniform""}",0.18524358376108258,0.18463807746150257,0.2177025254316379,0.679888007466169,4,tfidf,knn
+gpt-4-1106-preview,"{""metric"": ""cosine"", ""n_neighbors"": 200, ""scale"": false, ""weights"": ""distance""}",0.14016534581199827,0.13476202241021917,0.146065656220252,0.8224451703219785,4,tfidf,knn
