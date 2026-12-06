@@ -1,6 +1,6 @@
 # Full results: tables and figures for the report
 
-Built by `python scripts/report_tables.py` from the CSVs in this folder. Two-model matrix: 720 of 720 cells, seeds 0, 1, 2, 3, 4, git commit `557f64e` (`run_info.json`). Multi-model: git commit `557f64e` (`multimodel/run_info_tfidf_lr-knn.json`).
+Built by `python scripts/report_tables.py` from the CSVs in this folder. Two-model matrix: 720 of 720 cells, seeds 0, 1, 2, 3, 4, git commit `557f64e` (`run_info.json`). Multi-model: git commit `ae8b600` (`multimodel/run_info_tfidf_lr-knn.json`).
 
 Cheap model `mistralai/mixtral-8x7b-chat`, strong model `gpt-4-1106-preview`. Hyperparameters chosen on validation curve AUC; every number below is on test. Lift = test curve AUC minus random routing's AUC. mean ± std over seeds; Δ = mean over seeds of (router − LR) on the same seed and feature set.
 
@@ -67,7 +67,7 @@ Held-out benchmarks (test prompts): mmlu (14,037), hellaswag (10,042), arc-chall
 
 ## Multi-model routing (TF-IDF, candidates on the training cost-quality frontier)
 
-**Table 5. Multi-model routing on test (cost as % of always-strongest). Rows marked optimistic choose λ by looking at test results; only λ = 0 is fixed in advance.**
+**Table 5. Multi-model routing on test (cost as % of always-strongest). λ = 0 and the λ chosen on validation are fair operating points; rows marked optimistic choose λ by looking at test results.**
 
 | Policy | Quality | Cost (% of always-strongest) |
 |---|---|---|
@@ -75,10 +75,12 @@ Held-out benchmarks (test prompts): mmlu (14,037), hellaswag (10,042), arc-chall
 | always-strongest | 0.8167 ± 0.0046 | 100.00 ± 0.00 |
 | oracle | 0.9251 ± 0.0043 | 12.86 ± 0.45 |
 | lr router, λ = 0 | 0.8203 ± 0.0046 | 86.88 ± 0.63 |
+| lr router, λ chosen on validation (cheapest λ reaching always-strongest quality on validation; λ by seed: 0.015849, 0.025119, 0.025119, 0.01, 0.025119; target met on validation 5/5, on test 4/5) | 0.8193 ± 0.0038 | 80.86 ± 2.77 |
 | lr router, highest test quality over the λ sweep (read off the test curve, optimistic) | 0.8208 ± 0.0045 | n/a |
 | lr router, cheapest λ reaching always-strongest quality (read off the test curve, optimistic; mean over the 4/5 seeds where some λ reaches it) | ≥ always-strongest | 77.25 ± 1.73 |
-| knn router, λ = 0 | 0.8175 ± 0.0048 | 79.67 ± 2.59 |
-| knn router, highest test quality over the λ sweep (read off the test curve, optimistic) | 0.8176 ± 0.0050 | n/a |
+| knn router, λ = 0 | 0.8175 ± 0.0047 | 79.66 ± 2.58 |
+| knn router, λ chosen on validation (cheapest λ reaching always-strongest quality on validation; λ by seed: 0, 0, 0, 0, 0; target met on validation 1/5, on test 2/5) | 0.8175 ± 0.0047 | 79.66 ± 2.58 |
+| knn router, highest test quality over the λ sweep (read off the test curve, optimistic) | 0.8176 ± 0.0049 | n/a |
 | knn router, cheapest λ reaching always-strongest quality (read off the test curve, optimistic; mean over the 2/5 seeds where some λ reaches it) | ≥ always-strongest | 76.13 ± 2.83 |
 
 **Table 6. Per-candidate classifiers: test Brier score (lower is better) vs always predicting the training accuracy**
@@ -107,4 +109,4 @@ Held-out benchmarks (test prompts): mmlu (14,037), hellaswag (10,042), arc-chall
 - `multimodel/figures/multimodel_tfidf_lr_seed0.png`: Multi-model routing on TF-IDF with the lr classifiers (seed 0): test quality against cost as lambda sweeps from 0 (cost ignored) to 1000 (always the cheapest candidate), with the always-cheapest, always-strongest and oracle policies marked.
 - `multimodel/figures/multimodel_tfidf_knn_seed0.png`: Multi-model routing on TF-IDF with the knn classifiers (seed 0): test quality against cost as lambda sweeps from 0 (cost ignored) to 1000 (always the cheapest candidate), with the always-cheapest, always-strongest and oracle policies marked.
 
-Sources: `metrics_random.csv`, `metrics_lobo.csv`, `reference_policies.csv`, `multimodel/policies_tfidf_lr-knn.csv`, `multimodel/brier_tfidf_lr-knn.csv`, `multimodel/curves/`.
+Sources: `metrics_random.csv`, `metrics_lobo.csv`, `reference_policies.csv`, `multimodel/policies_tfidf_lr-knn.csv`, `multimodel/brier_tfidf_lr-knn.csv`, `multimodel/selected_tfidf_lr-knn.csv`, `multimodel/curves/`.
