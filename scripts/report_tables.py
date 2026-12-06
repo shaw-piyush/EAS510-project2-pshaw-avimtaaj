@@ -10,8 +10,9 @@ Reads only files that real runs saved under results/full/, and writes:
         Table 2  the same for leave-one-benchmark-out
         Table 3  cost at the validation-chosen threshold, random split
         Table 4  reference policies, random split
-        Table 5  multi-model routing: policies, lambda = 0, and two points
-                 read off the test curve (labelled optimistic)
+        Table 5  multi-model routing: policies, lambda = 0, the lambda chosen
+                 on validation, and two points read off the test curve
+                 (labelled optimistic)
         Table 6  multi-model classifiers: Brier score vs a constant guess
         Figure list with alt text
     results/full/figures/quality_cost_random_<features>_seed0.png
@@ -136,13 +137,17 @@ def multimodel_tables(suffix):
     for p in ["always_cheapest", "always_strongest", "oracle"]:
         sel = ref[ref["policy"] == p]
         lines.append(f"| {p.replace('_', '-')} | {fmt(sel['quality'])} | {fmt(sel['cost_pct'], '.2f')} |")
-    # λ = 0 is fixed in advance, so it is a fair operating point. The other
-    # two rows are READ OFF THE TEST CURVE (Piyush's review of PR #12): they
-    # pick λ by looking at test results, so they are optimistic upper bounds,
-    # like the two-model Cost@95% read off the test curve, not points we
-    # would choose. The frozen multi-model runs (commit 557f64e) predate the
-    # validation-λ code in src/multimodel.py, so no validation choice exists
-    # for them, and the team decided not to rerun them.
+    # Two fair operating points: λ = 0 (fixed in advance) and the λ chosen on
+    # VALIDATION by multimodel.choose_lambda (selected_<suffix>.csv). The
+    # multi-model runs were redone after the freeze (557f64e) only to add that
+    # validation choice; no earlier column changed. The other two rows are
+    # READ OFF THE TEST CURVE (Piyush's review of PR #12): they pick λ by
+    # looking at test results, so they are optimistic upper bounds, like the
+    # two-model Cost@95% read off the test curve, not points we would choose.
+    sel_path = MM / f"selected_{suffix}.csv"
+    if not sel_path.exists():
+        sys.exit(f"{sel_path} missing: rerun src.multimodel with the validation-λ code first")
+    chosen = pd.read_csv(sel_path)
     for r in names:
         q0, c0, best_q, match = [], [], [], []
         for seed in sorted(pol["seed"].unique()):
@@ -157,6 +162,16 @@ def multimodel_tables(suffix):
                 match.append(ok["cost_pct"].min())
         n = len(q0)
         lines.append(f"| {r} router, λ = 0 | {fmt(q0)} | {fmt(c0, '.2f')} |")
+        # When no λ reaches the target on validation, choose_lambda falls back
+        # to λ = 0, so the val_met count must be shown next to the result.
+        s = chosen[chosen["router"] == r].sort_values("seed")
+        val_met = int(s["val_met"].astype(str).str.lower().eq("true").sum())
+        test_met = int(s["test_met"].astype(str).str.lower().eq("true").sum())
+        lams = ", ".join(format(x, "g") for x in s["lambda"])
+        lines.append(f"| {r} router, λ chosen on validation (cheapest λ reaching always-strongest "
+                     f"quality on validation; λ by seed: {lams}; target met on validation "
+                     f"{val_met}/{len(s)}, on test {test_met}/{len(s)}) | {fmt(s['quality'])} | "
+                     f"{fmt(s['cost_pct'], '.2f')} |")
         lines.append(f"| {r} router, highest test quality over the λ sweep (read off the test "
                      f"curve, optimistic) | {fmt(best_q)} | n/a |")
         lines.append(f"| {r} router, cheapest λ reaching always-strongest quality (read off the "
@@ -270,7 +285,7 @@ def main():
         "",
         "## Multi-model routing (TF-IDF, candidates on the training cost-quality frontier)",
         "",
-        "**Table 5. Multi-model routing on test (cost as % of always-strongest). Rows marked optimistic choose λ by looking at test results; only λ = 0 is fixed in advance.**",
+        "**Table 5. Multi-model routing on test (cost as % of always-strongest). λ = 0 and the λ chosen on validation are fair operating points; rows marked optimistic choose λ by looking at test results.**",
         "",
         *mm_lines,
         "",
@@ -286,6 +301,7 @@ def main():
         "Sources: `metrics_random.csv`, `metrics_lobo.csv`, `reference_policies.csv`, "
         f"`multimodel/policies_{mm_suffix}.csv`, "
         f"`multimodel/brier_{mm_suffix}.csv`, "
+        f"`multimodel/selected_{mm_suffix}.csv`, "
         "`multimodel/curves/`.",
         "",
     ]
