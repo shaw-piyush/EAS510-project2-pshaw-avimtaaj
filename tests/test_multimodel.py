@@ -95,3 +95,32 @@ def test_candidates_use_training_rows_only(result):
     res2 = multimodel.run_one(df2, split, "tfidf", "lr", {"C": [1], "max_iter": [2000]},
                               0, profile)
     assert list(res2["brier"]["model"]) == list(res["brier"]["model"])
+
+
+def test_choose_lambda_cheapest_meeting_target_else_zero():
+    curve = pd.DataFrame({"lambda": [0.0, 0.1, 1.0, 10.0],
+                          "val_quality": [0.82, 0.81, 0.80, 0.30],
+                          "val_cost": [0.9, 0.7, 0.5, 0.01]})
+    assert multimodel.choose_lambda(curve, 0.805) == (0.1, True)
+    assert multimodel.choose_lambda(curve, 0.80) == (1.0, True)
+    # No lambda reaches the target: fall back to lambda = 0 and say so.
+    assert multimodel.choose_lambda(curve, 0.95) == (0.0, False)
+
+
+def test_selected_lambda_comes_from_validation_only(result):
+    res, df, split = result
+    sel = res["selected"].iloc[0]
+    assert sel["lambda"] in config.MULTIMODEL_LAMBDAS
+    # The reported test numbers are the test curve's row at that lambda.
+    row = res["curve"][res["curve"]["lambda"] == sel["lambda"]].iloc[0]
+    assert sel["quality"] == pytest.approx(row["quality"])
+    assert sel["cost_pct"] == pytest.approx(row["cost_pct"])
+    # Rewriting every test outcome must not move the chosen lambda.
+    df2 = df.copy()
+    test_rows = df2.index[split["test"]]
+    for m in ["tiny", "small", "bad", "big"]:
+        df2.loc[test_rows, m] = 1.0 - df2.loc[test_rows, m]
+    profile = dict(config.SAMPLE, svd_components=2)
+    res2 = multimodel.run_one(df2, split, "tfidf", "lr", {"C": [0.1, 1], "max_iter": [2000]},
+                              0, profile)
+    assert res2["selected"]["lambda"].item() == sel["lambda"]

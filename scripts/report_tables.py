@@ -4,13 +4,15 @@
 
 Reads only files that real runs saved under results/full/, and writes:
 
-    results/full/summary.md
+    results/full/report_tables.md
         Table 1  LR baseline vs every router, random split (test AUC, lift,
                  paired difference from LR), per feature set
         Table 2  the same for leave-one-benchmark-out
         Table 3  cost at the validation-chosen threshold, random split
         Table 4  reference policies, random split
-        Table 5  multi-model routing: policies and lambda-sweep summary
+        Table 5  multi-model routing: policies, lambda = 0, the lambda chosen
+                 on validation, and two points read off the test curve
+                 (labelled optimistic)
         Table 6  multi-model classifiers: Brier score vs a constant guess
         Figure list with alt text
     results/full/figures/quality_cost_random_<features>_seed0.png
@@ -18,9 +20,15 @@ Reads only files that real runs saved under results/full/, and writes:
     results/full/figures/lobo_lift_<features>.png
 
 Why a separate script instead of src/summary.py: summary.py is Piyush's and
-writes the short summary that `python main.py` prints for the sample; the
+writes the short summary.md that `python main.py` (and `--full`) prints; the
 report needs more (both settings, paired differences from the baseline, the
 multi-model tables), and his file isn't Avimta's to change.
+
+Why report_tables.md and not summary.md: `python main.py --full` writes
+results/full/summary.md, so sharing that name would make each script
+overwrite the other's output. The quality_cost_random_* figures are drawn by
+the same summary.draw_figures call in both, so they come out identical and
+sharing them is harmless.
 
 Conventions, so every cell means the same thing:
 - "mean ± std" is over the 5 seeds (std with ddof=1). A seed is the unit
@@ -37,7 +45,6 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -130,8 +137,19 @@ def multimodel_tables(suffix):
     for p in ["always_cheapest", "always_strongest", "oracle"]:
         sel = ref[ref["policy"] == p]
         lines.append(f"| {p.replace('_', '-')} | {fmt(sel['quality'])} | {fmt(sel['cost_pct'], '.2f')} |")
+    # Two fair operating points: λ = 0 (fixed in advance) and the λ chosen on
+    # VALIDATION by multimodel.choose_lambda (selected_<suffix>.csv). The
+    # multi-model runs were redone after the freeze (557f64e) only to add that
+    # validation choice; no earlier column changed. The other two rows are
+    # READ OFF THE TEST CURVE (Piyush's review of PR #12): they pick λ by
+    # looking at test results, so they are optimistic upper bounds, like the
+    # two-model Cost@95% read off the test curve, not points we would choose.
+    sel_path = MM / f"selected_{suffix}.csv"
+    if not sel_path.exists():
+        sys.exit(f"{sel_path} missing: rerun src.multimodel with the validation-λ code first")
+    chosen = pd.read_csv(sel_path)
     for r in names:
-        q0, c0, match, best_q = [], [], [], []
+        q0, c0, best_q, match = [], [], [], []
         for seed in sorted(pol["seed"].unique()):
             c = pd.read_csv(MM / "curves" / f"tfidf_{r}_seed{seed}.csv")
             strong_q = pol[(pol["router"] == r) & (pol["seed"] == seed)
@@ -140,12 +158,25 @@ def multimodel_tables(suffix):
             c0.append(c.loc[c["lambda"] == 0, "cost_pct"].item())
             best_q.append(c["quality"].max())
             ok = c[c["quality"] >= strong_q]
-            match.append(ok["cost_pct"].min() if len(ok) else np.nan)
-        n_ok = int(np.isfinite(match).sum())
+            if len(ok):  # seeds where no λ reaches always-strongest are left out
+                match.append(ok["cost_pct"].min())
+        n = len(q0)
         lines.append(f"| {r} router, λ = 0 | {fmt(q0)} | {fmt(c0, '.2f')} |")
-        lines.append(f"| {r} router, best λ point | {fmt(best_q)} | n/a |")
-        lines.append(f"| {r} router, cheapest λ point matching always-strongest quality "
-                     f"({n_ok}/{len(match)} seeds) | ≥ always-strongest | {fmt(match, '.2f')} |")
+        # When no λ reaches the target on validation, choose_lambda falls back
+        # to λ = 0, so the val_met count must be shown next to the result.
+        s = chosen[chosen["router"] == r].sort_values("seed")
+        val_met = int(s["val_met"].astype(str).str.lower().eq("true").sum())
+        test_met = int(s["test_met"].astype(str).str.lower().eq("true").sum())
+        lams = ", ".join(format(x, "g") for x in s["lambda"])
+        lines.append(f"| {r} router, λ chosen on validation (cheapest λ reaching always-strongest "
+                     f"quality on validation; λ by seed: {lams}; target met on validation "
+                     f"{val_met}/{len(s)}, on test {test_met}/{len(s)}) | {fmt(s['quality'])} | "
+                     f"{fmt(s['cost_pct'], '.2f')} |")
+        lines.append(f"| {r} router, highest test quality over the λ sweep (read off the test "
+                     f"curve, optimistic) | {fmt(best_q)} | n/a |")
+        lines.append(f"| {r} router, cheapest λ reaching always-strongest quality (read off the "
+                     f"test curve, optimistic; mean over the {len(match)}/{n} seeds where some λ "
+                     f"reaches it) | ≥ always-strongest | {fmt(match, '.2f')} |")
 
     b = brier.groupby(["router", "model"]).agg(
         test=("test_brier", lambda x: fmt(x)), const=("test_brier_constant", lambda x: fmt(x)),
@@ -247,13 +278,14 @@ def main():
         "## Two-model routing, leave-one-benchmark-out",
         "",
         "Held-out benchmarks (test prompts): " + ", ".join(f"{g} ({int(n):,})" for g, n in held.items())
-        + ". A seed's value is the mean over these benchmarks.",
+        + ". A seed's value is the mean over these benchmarks; ± is the std over the 5 seed values "
+        "(not over all 35 benchmark-and-seed runs).",
         "",
         *baseline_table(lobo, "lift", "Table 2. LR baseline vs comparison routers: lift over random routing, leave-one-benchmark-out"),
         "",
         "## Multi-model routing (TF-IDF, candidates on the training cost-quality frontier)",
         "",
-        "**Table 5. Multi-model routing on test (cost as % of always-strongest)**",
+        "**Table 5. Multi-model routing on test (cost as % of always-strongest). λ = 0 and the λ chosen on validation are fair operating points; rows marked optimistic choose λ by looking at test results.**",
         "",
         *mm_lines,
         "",
@@ -267,12 +299,15 @@ def main():
         *[f"- `{p}`: {alt}" for p, alt in figs],
         "",
         "Sources: `metrics_random.csv`, `metrics_lobo.csv`, `reference_policies.csv`, "
-        f"`multimodel/policies_{mm_suffix}.csv`, `multimodel/brier_{mm_suffix}.csv`, "
+        f"`multimodel/policies_{mm_suffix}.csv`, "
+        f"`multimodel/brier_{mm_suffix}.csv`, "
+        f"`multimodel/selected_{mm_suffix}.csv`, "
         "`multimodel/curves/`.",
         "",
     ]
-    (OUT / "summary.md").write_text("\n".join(lines))
-    print(f"Wrote {(OUT / 'summary.md').relative_to(config.ROOT)} and {len(figs)} figure paths checked")
+    path = OUT / "report_tables.md"  # not summary.md: main.py --full writes that one
+    path.write_text("\n".join(lines))
+    print(f"Wrote {path.relative_to(config.ROOT)} and {len(figs)} figure paths checked")
 
 
 if __name__ == "__main__":

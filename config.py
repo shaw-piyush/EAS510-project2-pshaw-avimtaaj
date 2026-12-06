@@ -343,4 +343,10 @@ SAMPLE_INFO = SAMPLE_DIR / "SAMPLE_INFO.md"
 # 10^-3 to 10^3 in 31 steps (5 per factor of 10), written without numpy
 # so config.py keeps its plain-Python imports.
 MULTIMODEL_LAMBDAS = [0.0] + [round(10 ** (-3 + i / 5), 6) for i in range(31)]
+# One lambda per seed is chosen on VALIDATION: the cheapest point of the
+# validation sweep whose quality is at least this fraction of the strongest
+# candidate's validation quality. 1.0 = "as good as always-strongest", the
+# question the multi-model table asks. Choosing it on test would be optimistic
+# (Piyush's review of PR #12).
+MULTIMODEL_TARGET = 1.0
 # === end Avimta ===

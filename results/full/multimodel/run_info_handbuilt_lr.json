@@ -8,10 +8,10 @@
     "handbuilt"
   ],
   "profile": "full",
-  "git_commit": "557f64ef39597caeb87ed252793a52c26726969e",
-  "timestamp_utc": "2026-12-05T21:49:20+00:00",
-  "runtime_s": 8.2,
-  "peak_memory_mb": 411.8,
+  "git_commit": "ae8b60096f8cfb8518345eeecbe32cd133885aec",
+  "timestamp_utc": "2026-12-06T04:48:20+00:00",
+  "runtime_s": 7.5,
+  "peak_memory_mb": 434.9,
   "seeds": [
     0,
     1,
@@ -73,10 +73,11 @@
     630.957344,
     1000.0
   ],
+  "target": 1.0,
   "n_rows": 28572,
   "python": "3.14.6",
   "numpy": "2.5.5",
   "pandas": "3.1.1",
   "scikit-learn": "1.9.1",
-  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O"
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O"
 }

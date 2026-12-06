@@ -19,8 +19,11 @@ Method, one seed at a time:
    where cbar_m is model m's mean TRAINING cost and cbar_strong that of the
    strongest candidate (highest mean training score). lambda = 0 ignores
    cost; larger lambda pushes prompts to cheaper models. Sweeping lambda
-   traces the test quality-vs-cost curve. No lambda is selected, so the
-   test split is only used to draw the curve and score the classifiers.
+   traces the quality-vs-cost curve on validation and on test.
+   One operating point is chosen on VALIDATION (choose_lambda): the cheapest
+   lambda whose validation quality reaches config.MULTIMODEL_TARGET times
+   the strongest candidate's validation quality. Only then is test read at
+   that lambda, so the reported operating point never peeks at test.
 4. Reference policies on test: always-cheapest and always-strongest
    candidate (picked by TRAINING means), and the multi-model oracle (each
    prompt goes to the cheapest candidate that answers it correctly).
@@ -89,6 +92,22 @@ def outcome(choice, scores, costs):
     return scores[rows, choice].mean(), costs[rows, choice].mean()
 
 
+def choose_lambda(curve, target_quality):
+    """The validation-chosen lambda and whether it met the target.
+
+    curve: one row per lambda with val_quality and val_cost. Among lambdas
+    whose validation quality reaches target_quality, take the cheapest on
+    validation (ties: the larger lambda, which leans cheaper). If none
+    reaches it, fall back to lambda = 0, the most-quality point of the
+    rule, and report met = False rather than pretend the target was hit.
+    """
+    ok = curve[curve["val_quality"] >= target_quality - 1e-12]
+    if ok.empty:
+        return 0.0, False
+    best = ok.sort_values(["val_cost", "lambda"], ascending=[True, False]).iloc[0]
+    return float(best["lambda"]), True
+
+
 def oracle_choice(scores, costs):
     """Per prompt: the cheapest candidate that is correct; if none is, the
     cheapest candidate overall (quality is 0 either way, so pay least)."""
@@ -101,8 +120,8 @@ def oracle_choice(scores, costs):
 # One seed
 # --------------------------------------------------------------------------
 def run_one(df, split, feature_set, router_name, grid, seed, profile,
-            lambdas=config.MULTIMODEL_LAMBDAS):
-    """Returns a dict of DataFrames: candidates, brier, curve, policies."""
+            lambdas=config.MULTIMODEL_LAMBDAS, target=config.MULTIMODEL_TARGET):
+    """Returns a dict of DataFrames: candidates, brier, curve, policies, selected."""
     t0 = time.perf_counter()
     train, val, test = (df.iloc[split[k]] for k in ("train", "val", "test"))
     models = model_names(df.columns)
@@ -123,6 +142,7 @@ def run_one(df, split, feature_set, router_name, grid, seed, profile,
 
     # 2. One classifier per candidate, chosen on validation Brier score.
     P = np.zeros((len(test), len(names)))
+    P_val = np.zeros((len(val), len(names)))  # for choosing lambda on validation
     brier_rows = []
     for j, m in enumerate(names):
         y_tr = (train[m] == 1).astype(int).to_numpy()
@@ -135,6 +155,7 @@ def run_one(df, split, feature_set, router_name, grid, seed, profile,
             if best is None or b < best[0]:  # ties keep the earlier grid point
                 best = (b, params, r)
         val_brier, params, r = best
+        P_val[:, j] = r.score(X_val)
         P[:, j] = r.score(X_test)
         y_te = (test[m] == 1).astype(int).to_numpy()
         brier_rows.append({
@@ -149,17 +170,27 @@ def run_one(df, split, feature_set, router_name, grid, seed, profile,
             "test_accuracy_rate": y_te.mean(),
         })
 
-    # 3. Lambda sweep on test.
+    # 3. Lambda sweep on validation and on test. The quality/cost columns
+    #    are test; val_quality/val_cost are only used to choose lambda.
     scores = test[names].to_numpy(dtype=float)
     costs = test[[m + COST_SUFFIX for m in names]].to_numpy(dtype=float)
+    v_scores = val[names].to_numpy(dtype=float)
+    v_costs = val[[m + COST_SUFFIX for m in names]].to_numpy(dtype=float)
     curve_rows = []
     for lam in lambdas:
         choice = route(P, rel_cost, lam)
         q, c = outcome(choice, scores, costs)
+        vq, vc = outcome(route(P_val, rel_cost, lam), v_scores, v_costs)
         shares = np.bincount(choice, minlength=len(names)) / len(choice)
         curve_rows.append({"lambda": lam, "quality": q, "cost": c,
+                           "val_quality": vq, "val_cost": vc,
                            **{f"share:{m}": s for m, s in zip(names, shares)}})
     curve = pd.DataFrame(curve_rows)
+
+    # Operating point chosen on validation only; test is read at it below.
+    s = names.index(strongest)
+    val_strong_q = v_scores[:, s].mean()
+    lam_star, val_met = choose_lambda(curve, target * val_strong_q)
 
     # 4. Reference policies on test (which model is "cheapest"/"strongest"
     #    was decided on train above).
@@ -176,8 +207,23 @@ def run_one(df, split, feature_set, router_name, grid, seed, profile,
     curve["cost_pct"] = 100 * curve["cost"] / base
     policies["cost_pct"] = 100 * policies["cost"] / base
 
+    at = curve[curve["lambda"] == lam_star].iloc[0]
+    strong_q = policies.loc["always_strongest", "quality"]
+    selected = pd.DataFrame([{
+        "lambda": lam_star,
+        "target": target,
+        "val_quality": at["val_quality"],
+        "val_strongest_quality": val_strong_q,
+        "val_met": val_met,
+        "quality": at["quality"],
+        "cost_pct": at["cost_pct"],
+        "test_strongest_quality": strong_q,
+        "test_met": bool(at["quality"] >= target * strong_q - 1e-12),
+    }])
+
     common = {"seed": seed, "feature_set": feature_set, "router": router_name}
     return {
+        "selected": selected.assign(**common),
         "candidates": means.reset_index().assign(**common),
         "brier": pd.DataFrame(brier_rows).assign(**common),
         "curve": curve.assign(**common),
@@ -206,7 +252,7 @@ def main(argv=None):
     out = profile["results_dir"] / "multimodel"
     (out / "curves").mkdir(parents=True, exist_ok=True)
 
-    tables = {"candidates": [], "brier": [], "policies": []}
+    tables = {"candidates": [], "brier": [], "policies": [], "selected": []}
     for router_name in args.routers.split(","):
         grid = profile["grids"][router_name]
         for seed in profile["seeds"]:
@@ -245,6 +291,7 @@ def main(argv=None):
         "feature_set": args.features,
         "grids": {r: profile["grids"][r] for r in args.routers.split(",")},
         "lambdas": config.MULTIMODEL_LAMBDAS,
+        "target": config.MULTIMODEL_TARGET,
         "n_rows": len(df),
         **runinfo.versions(),
     }
