@@ -36,8 +36,14 @@ Conventions, so every cell means the same thing:
 - "Δ vs LR" is the mean over seeds of (router - LR) on the SAME seed and
   feature set. Pairing by seed removes the split-to-split noise both share,
   so it is a fairer comparison than subtracting two means.
-- LOBO: a seed's value is the mean over the held-out benchmarks, so each
-  benchmark counts equally whatever its size.
+- LOBO (team decision, Dec 6, same as analysis.md): "mean ± std" is over
+  all 35 runs (7 held-out benchmarks x 5 seeds), each benchmark counting
+  equally whatever its size. The test set there is the whole held-out
+  benchmark, so a seed only changes the train/validation split; the std
+  over seeds alone is tiny and would make router differences look more
+  certain than they are. The 35-run std shows how much the result moves
+  from one unseen benchmark to another. Δ pairs each run with LR's run on
+  the same seed and held-out benchmark.
 Offline; no model is fit here.
 """
 
@@ -69,15 +75,17 @@ def ordered(present, order):
     return [x for x in order if x in set(present)] + sorted(set(present) - set(order))
 
 
-def per_seed(metrics, col):
-    """One value per (router, feature_set, seed); LOBO averages its benchmarks."""
-    return metrics.groupby(["router", "feature_set", "seed"])[col].mean()
+def per_run(metrics, col, by_benchmark=False):
+    """One value per run: (router, feature_set, seed) on the random split;
+    (router, feature_set, seed, heldout) for LOBO, i.e. 35 runs per cell."""
+    keys = ["router", "feature_set", "seed"] + (["heldout"] if by_benchmark else [])
+    return metrics.groupby(keys)[col].mean()
 
 
-def baseline_table(metrics, col, label):
-    """Rows: routers (LR first, marked baseline). Cells: mean ± std, and the
-    seed-paired difference from LR for every other router."""
-    s = per_seed(metrics, col)
+def baseline_table(metrics, col, label, by_benchmark=False):
+    """Rows: routers (LR first, marked baseline). Cells: mean ± std over
+    runs, and the run-paired difference from LR for every other router."""
+    s = per_run(metrics, col, by_benchmark)
     names = ordered(metrics["router"], list(routers.ROUTERS))
     feats = ordered(metrics["feature_set"], config.FEATURE_SETS)
     lines = [f"| Router | " + " | ".join(feats) + " |", "|---" * (len(feats) + 1) + "|"]
@@ -278,10 +286,12 @@ def main():
         "## Two-model routing, leave-one-benchmark-out",
         "",
         "Held-out benchmarks (test prompts): " + ", ".join(f"{g} ({int(n):,})" for g, n in held.items())
-        + ". A seed's value is the mean over these benchmarks; ± is the std over the 5 seed values "
-        "(not over all 35 benchmark-and-seed runs).",
+        + ". mean ± std over all 35 runs (7 held-out benchmarks × 5 seeds), each benchmark "
+        "counting equally; Δ pairs each run with LR's on the same seed and held-out benchmark. "
+        "The ± shows how much lift moves from one unseen benchmark to another; it is not seed noise.",
         "",
-        *baseline_table(lobo, "lift", "Table 2. LR baseline vs comparison routers: lift over random routing, leave-one-benchmark-out"),
+        *baseline_table(lobo, "lift", "Table 2. LR baseline vs comparison routers: lift over random routing, leave-one-benchmark-out",
+                        by_benchmark=True),
         "",
         "## Multi-model routing (TF-IDF, candidates on the training cost-quality frontier)",
         "",

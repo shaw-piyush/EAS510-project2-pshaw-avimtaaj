@@ -52,18 +52,18 @@ Best by mean validation AUC: `knn` on `tfidf` (0.7097); this is the router used 
 
 ## Two-model routing, leave-one-benchmark-out
 
-Held-out benchmarks (test prompts): mmlu (14,037), hellaswag (10,042), arc-challenge (1,470), winogrande (1,267), chinese (766), mbpp (423), bias_detection (284). A seed's value is the mean over these benchmarks; ± is the std over the 5 seed values (not over all 35 benchmark-and-seed runs).
+Held-out benchmarks (test prompts): mmlu (14,037), hellaswag (10,042), arc-challenge (1,470), winogrande (1,267), chinese (766), mbpp (423), bias_detection (284). mean ± std over all 35 runs (7 held-out benchmarks × 5 seeds), each benchmark counting equally; Δ pairs each run with LR's on the same seed and held-out benchmark. The ± shows how much lift moves from one unseen benchmark to another; it is not seed noise.
 
 **Table 2. LR baseline vs comparison routers: lift over random routing, leave-one-benchmark-out**
 
 | Router | tfidf | handbuilt | embedding |
 |---|---|---|---|
-| lr (baseline) | -0.0075 ± 0.0005 | +0.0036 ± 0.0017 | -0.0071 ± 0.0028 |
-| knn | +0.0036 ± 0.0006 (Δ +0.0112) | -0.0084 ± 0.0018 (Δ -0.0120) | -0.0131 ± 0.0006 (Δ -0.0059) |
-| kmeans | -0.0025 ± 0.0014 (Δ +0.0050) | +0.0028 ± 0.0007 (Δ -0.0007) | -0.0083 ± 0.0029 (Δ -0.0012) |
-| hgb | -0.0070 ± 0.0014 (Δ +0.0005) | -0.0095 ± 0.0040 (Δ -0.0131) | -0.0074 ± 0.0031 (Δ -0.0003) |
-| rf | -0.0084 ± 0.0026 (Δ -0.0009) | -0.0050 ± 0.0024 (Δ -0.0086) | -0.0074 ± 0.0024 (Δ -0.0003) |
-| mlp | -0.0032 ± 0.0076 (Δ +0.0044) | +0.0068 ± 0.0010 (Δ +0.0032) | -0.0064 ± 0.0023 (Δ +0.0007) |
+| lr (baseline) | -0.0075 ± 0.0181 | +0.0036 ± 0.0173 | -0.0071 ± 0.0173 |
+| knn | +0.0036 ± 0.0209 (Δ +0.0112) | -0.0084 ± 0.0117 (Δ -0.0120) | -0.0131 ± 0.0275 (Δ -0.0059) |
+| kmeans | -0.0025 ± 0.0042 (Δ +0.0050) | +0.0028 ± 0.0170 (Δ -0.0007) | -0.0083 ± 0.0216 (Δ -0.0012) |
+| hgb | -0.0070 ± 0.0160 (Δ +0.0005) | -0.0095 ± 0.0215 (Δ -0.0131) | -0.0074 ± 0.0232 (Δ -0.0003) |
+| rf | -0.0084 ± 0.0166 (Δ -0.0009) | -0.0050 ± 0.0164 (Δ -0.0086) | -0.0074 ± 0.0213 (Δ -0.0003) |
+| mlp | -0.0032 ± 0.0186 (Δ +0.0044) | +0.0068 ± 0.0253 (Δ +0.0032) | -0.0064 ± 0.0216 (Δ +0.0007) |
 
 ## Multi-model routing (TF-IDF, candidates on the training cost-quality frontier)
 
