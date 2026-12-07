@@ -29,97 +29,187 @@ Routers are compared by:
 
 An extension routes among more than two models.
 
-## Where we are (Mon Nov 23, 2026)
+## Results
 
-Interim report: [`docs/interim_report.md`](docs/interim_report.md). Final deadline: Mon Dec 7.
+The final report is [`report.md`](report.md). Its numbers come from these files:
 
-**Done**
+| File | Contents |
+|---|---|
+| [`results/full/report_tables.md`](results/full/report_tables.md) | The report's tables, with the figure list |
+| [`results/full/summary.md`](results/full/summary.md) | Summary printed by `python main.py --full` |
+| [`results/full/analysis/analysis.md`](results/full/analysis/analysis.md) | Features-vs-models, per-benchmark, hard-query and feature-importance tables |
+| [`results/full/metrics_random.csv`](results/full/metrics_random.csv), [`results/full/metrics_lobo.csv`](results/full/metrics_lobo.csv) | One row per experiment cell |
+| [`results/full/multimodel/`](results/full/multimodel/) | Multi-model extension |
 
-- **Data:** the RouterBench pickle is downloaded at a pinned revision and cleaned from 36,497 to 28,572 prompts in 9 benchmark groups. Subtasks whose scores aren't 0/1 are dropped, including GSM8K, and so are duplicate prompts. Counts per step and per benchmark are in [`results/full/data_summary/`](results/full/data_summary/).
-- **Splits:** random 70/15/15 stratified by benchmark, redrawn for 5 seeds, plus leave-one-benchmark-out for benchmarks large enough to test on.
-- **Features:** TF-IDF + SVD (256 dimensions), 13 hand-built features, and MiniLM embeddings for every prompt. The embeddings are cached locally and are not in the repo.
-- **Evaluation:** routing curves, AUC, lift over random, cost@95%, classifier metrics, reference policies (always-cheap, always-strong, random, oracle) and plots.
-- **Baseline:** logistic regression on TF-IDF and on the hand-built features, run end to end on the full data with 5 seeds.
-- 85 unit tests, which need no data download.
+The two-model results were produced at commit `557f64e` (tag `results-freeze`), and the multi-model results at commit `ae8b600`. The `run_info` JSON files next to the results record the commit, package versions, settings, runtime and peak memory of each run.
 
-**Preliminary results** (random split, test set, mean ± std over 5 seeds; source: [`results/full/interim/summary.md`](results/full/interim/summary.md)):
+## Environment
 
-| Router | Test AUC | Lift over random | Cost@95%, test curve (% of GPT-4) | Cost at validation threshold (% of GPT-4) |
-|---|---|---|---|---|
-| LR, TF-IDF | 0.6961 ± 0.0042 | 0.0135 ± 0.0036 | 76.9 ± 1.4 | 76.6 ± 1.3 |
-| LR, hand-built | 0.6933 ± 0.0037 | 0.0107 ± 0.0044 | 81.0 ± 1.9 | 79.6 ± 1.8 |
-| Random routing | 0.6826 ± 0.0041 | 0 | — | — |
+- **Tested on:** Python 3.14.6, macOS 26.6.2, Apple silicon (arm64), CPU only (`results/sample/run_info.json`, `results/full/run_info.json`). The multi-model runs were made on macOS 27.2.1 (`results/full/multimodel/run_info_*.json`). Not tested on Linux or Windows.
+- **No GPU, no credentials.** Only `data/download.py` and `src/embed.py` use the network; `python main.py` and everything else run offline.
+- **Dependencies:** pinned in [`requirements.txt`](requirements.txt): numpy 2.5.5, pandas 3.1.1, scikit-learn 1.9.1, matplotlib 3.11.2, huggingface_hub 2.4.0 and pytest 9.2.0, plus what they pull in. The packages for computing embeddings are separate (see [Embeddings](#2-embeddings)); the sample run doesn't need them.
 
-The baseline beats random routing, but only by a small margin. Embeddings, the other routers and leave-one-benchmark-out have not been run yet.
-
-**Next**
-
-- kNN and k-means cluster routing (Piyush); gradient boosting, the random forest check and the MLP (Avimta).
-- The full comparison on both split types, per-benchmark error analysis, and the multi-model extension.
-- The bundled sample and a working `python main.py`, then the final `report.md`.
-
-**Known gaps**
-
-- `python main.py` is still a stub: it prints the chosen settings and exits.
-- `data/sample/` is empty. We plan to bundle a small sample for the offline `main.py` run; RouterBench lists no license, so it is unclear whether we may redistribute part of it.
-- `requirements.txt` doesn't list the embedding packages yet (see [Embeddings](#embeddings)).
-
-## Setup
-
-Tested with Python 3.14.6 on macOS 26.6.2 (Apple silicon), CPU only.
+## Quick start: the sample run
 
 ```bash
 python3.14 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python main.py           # stub for now; never uses the network
-python -m pytest         # 85 tests, no data needed
+python main.py
+python -m pytest     # unit tests; no data download or network needed
 ```
 
-## Reproducing the full-data results
+`python main.py` runs the whole workflow on the bundled sample in `data/sample/` (2,000 prompts from 9 benchmark groups):
+
+1. every router with every feature set on the random split (seed 0, 1,400 / 300 / 300 train / validation / test prompts), 18 runs;
+2. logistic regression on leave-one-benchmark-out, holding out MMLU and HellaSwag, 6 runs;
+3. figures, analysis tables and `summary.md`, which it also prints.
+
+It uses small hyperparameter grids (one or two values per setting), so these are a pipeline check, **not the report's results**.
+
+**Measured:** 11 s and 350 MB peak memory (`results/sample/run_info.json`, entry `main`). The limit is 5 minutes.
+
+### Expected sample output
+
+From [`results/sample/summary.md`](results/sample/summary.md):
+
+| Quantity | Expected |
+|---|---|
+| Always-cheap quality, cost (% of always-strong) | 0.5400, 4.9 |
+| Always-strong quality | 0.7933 |
+| Random routing quality, cost | 0.6667, 52.5 |
+| Oracle quality, cost | 0.8333, 34.8 |
+| Lift over random, logistic regression: TF-IDF / hand-built / embedding | +0.0213 / +0.0232 / +0.0124 |
+| Lift over random, kNN: TF-IDF / hand-built / embedding | +0.0259 / +0.0269 / +0.0332 |
+
+On the tested machine, a fresh clone reproduces every number in `results/sample/` exactly; only the runtime, memory, commit and timestamp fields change. [TODO: tolerance on other machines, not measured yet.]
+
+### Output locations
+
+Everything goes to `results/sample/` (the sample run clears its previous outputs first):
+
+| Path | Contents |
+|---|---|
+| `summary.md` | The printed summary |
+| `metrics_random.csv`, `metrics_lobo.csv` | One row per run: chosen hyperparameters, validation and test scores, lift, cost at the validation-chosen threshold |
+| `reference_policies.csv` | Always-cheap, always-strong, random and oracle on each test split |
+| `curves/`, `predictions/` | Quality-vs-cost curve and per-prompt scores for each run |
+| `figures/` | Quality-vs-cost plot for each feature set (seed 0) |
+| `analysis/` | `analysis.md` and the CSV tables behind it |
+| `run_info.json` | Git commit, package versions, settings, runtime and peak memory |
+
+## Reproducing the full results
+
+### 1. Data
 
 ```bash
-python data/download.py              # RouterBench 0-shot pickle (~100 MB) into data/raw/
-python scripts/data_check.py         # raw schema and score checks -> results/full/data_check/
-python scripts/data_summary.py       # cleaning counts per step and benchmark -> results/full/data_summary/
-python scripts/d2_check.py           # confirms GPT-4/Mixtral on training splits -> results/full/d2_check/
-python scripts/interim_baseline.py   # preliminary LR baseline -> results/full/interim/
+python data/download.py
 ```
 
-`data/download.py` is pinned to dataset revision `784021482c3f320c6619ed4b3bb3b41a21424fcb`. It records the file's SHA-256 and retrieval time in `data/raw/DOWNLOAD_INFO.json`. Only `data/download.py` and `src/embed.py` use the network; everything else runs offline. The interim baseline took 33 s with 1,010 MB peak memory (`results/full/interim/run_info.json`).
+This fetches `routerbench_0shot.pkl` from Hugging Face into `data/raw/`, at the pinned dataset revision `784021482c3f320c6619ed4b3bb3b41a21424fcb`, and records its SHA-256 and retrieval time in `data/raw/DOWNLOAD_INFO.json`. Our copy's SHA-256 is `ba4f77f19517610a707c374e99322d7750c30fc4ae7ff5527888595a1e65d36d`. Without the file, `python main.py --full` prints this command and exits with an error.
 
-### Embeddings
+### 2. Embeddings
 
-The embedding script and the truncation check need three packages that aren't in `requirements.txt` yet. These are the versions we used:
+The embedding feature set needs MiniLM vectors for every prompt, cached in `data/cache/`. Computing them needs three packages that aren't in `requirements.txt`; these are the versions we used:
 
 ```bash
 python -m pip install sentence-transformers==6.3.0 torch==2.15.0 transformers==5.23.0
 python -m src.embed --limit 50       # quick test on the first 50 prompts
 python -m src.embed                  # all prompts -> data/cache/ (resumable; downloads MiniLM on first use)
-python scripts/truncation_check.py   # prompts longer than MiniLM's 256-token window -> results/full/truncation/
 ```
+
+Without the cache, `python main.py --full` skips the embedding feature set and says so.
+
+### 3. Two-model experiments
+
+```bash
+python main.py --full
+```
+
+`results/full/` is committed, so this finds all 720 runs already finished. It checks that each saved run was made with the current settings, then rebuilds the figures, the analysis tables and `summary.md`. If a setting has changed, it stops instead of mixing old and new results.
+
+To recompute everything, write to an empty folder:
+
+```bash
+python main.py --full --results-dir <empty folder>
+```
+
+That is 6 routers × 3 feature sets × (5 random-split seeds + 7 held-out benchmarks × 5 seeds) = 720 runs. **Measured:** 7,560 s (about 2.1 hours) and 3,668 MB peak memory (`results/full/run_info.json`, entry `main`). `--routers`, `--settings` and `--seeds` run a subset, for example `--routers lr --settings random --seeds 0`.
+
+### 4. Multi-model extension
+
+```bash
+python -m src.multimodel --full --routers lr --features tfidf
+python -m src.multimodel --full --routers lr --features handbuilt
+python -m src.multimodel --full --routers lr --features embedding
+python -m src.multimodel --full --routers lr,knn --features tfidf
+```
+
+These write to `results/full/multimodel/`. **Measured** (`results/full/multimodel/run_info_*.json`):
+
+| Run | Runtime | Peak memory |
+|---|---|---|
+| `lr`, tfidf | 31.0 s | 1,056 MB |
+| `lr`, handbuilt | 7.5 s | 435 MB |
+| `lr`, embedding | 12.4 s | 577 MB |
+| `lr,knn`, tfidf | 451.1 s | 2,308 MB |
+
+### 5. Report tables
+
+```bash
+python scripts/report_tables.py
+```
+
+This writes `results/full/report_tables.md` and `results/full/figures/lobo_lift_*.png` from the saved results. It fits no models.
+
+### 6. Data checks
+
+```bash
+python scripts/data_check.py         # raw schema and score checks -> results/full/data_check/
+python scripts/data_summary.py       # cleaning counts per step and benchmark -> results/full/data_summary/
+python scripts/d2_check.py           # confirms GPT-4/Mixtral on training splits -> results/full/d2_check/
+python scripts/truncation_check.py   # prompts longer than MiniLM's 256-token window -> results/full/truncation/ (needs the embedding packages)
+```
+
+`results/full/interim/` holds the preliminary baseline from the interim report (`python scripts/interim_baseline.py`); the final results replace it.
+
+### Full-run output locations
+
+`results/full/` has the same files as `results/sample/`, plus `multimodel/`, `report_tables.md` and the data-check folders above.
+
+## Data
+
+- **Source:** RouterBench, Hugging Face dataset `withmartian/routerbench`, file `routerbench_0shot.pkl`, pinned revision `784021482c3f320c6619ed4b3bb3b41a21424fcb`.
+- **Cleaning:** 36,497 prompts down to 28,572 in 9 benchmark groups (`results/full/data_summary/cleaning_steps.csv`). Subtasks whose scores aren't 0/1 are dropped, including GSM8K, and so are duplicate prompts.
+- **Permissions:** the dataset page lists no license; the RouterBench code repository is MIT. We don't redistribute the full data: `data/raw/` and `data/cache/` are git-ignored.
+- **Bundled sample:** `data/sample/` is shared with the course staff's permission (confirmed to the team on 2026-11-29), for this course project only. It has 2,000 rows of the cleaned data, stratified by benchmark group (at least 40 per group, or all of a smaller group), drawn with seed 0, plus their MiniLM embeddings. GSM8K isn't included. `python data/make_sample.py` rebuilds it from the full data; details in [`data/sample/SAMPLE_INFO.md`](data/sample/SAMPLE_INFO.md).
 
 ## Repository layout
 
 ```
-config.py            every seed, path, data decision and hyperparameter
-main.py              single entry point (sample run; full run with --full)
-data/download.py     fetches the pinned RouterBench pickle
-src/data.py          loading, cleaning, labels (cheap model right or wrong)
-src/splits.py        random and leave-one-benchmark-out splits
-src/features.py      TF-IDF + SVD, hand-built features, embedding lookup
-src/embed.py         frozen MiniLM embeddings, cached to data/cache/
-src/routers/         router interface and the logistic regression baseline
-src/experiment.py    one run: tune on validation, evaluate on test once
-src/metrics.py       routing curves, AUC, cost@95%, classifier metrics
-src/policies.py      always-cheap, always-strong, random and oracle
-src/plots.py         figures
-scripts/             data checks and the interim baseline
-results/full/        full-data outputs (results/sample/ for main.py)
-tests/               unit tests
-docs/                interim report
+config.py              every seed, path, data decision and hyperparameter
+main.py                single entry point (sample run; full run with --full)
+report.md              final report
+requirements.txt       pinned dependencies
+data/download.py       fetches the pinned RouterBench pickle
+data/make_sample.py    builds data/sample/
+data/sample/           bundled 2,000-prompt sample with embeddings
+src/data.py            loading, cleaning, labels (cheap model right or wrong)
+src/splits.py          random and leave-one-benchmark-out splits
+src/features.py        TF-IDF + SVD, hand-built features, embedding lookup
+src/embed.py           frozen MiniLM embeddings, cached to data/cache/
+src/routers/           router interface and the six routers
+src/experiment.py      runs the experiment matrix: tune on validation, evaluate on test once
+src/metrics.py         routing curves, AUC, cost@95%, classifier metrics
+src/policies.py        always-cheap, always-strong, random and oracle
+src/plots.py           figures
+src/summary.py         summary.md and the quality-vs-cost figures
+src/analysis.py        analysis tables
+src/multimodel.py      multi-model routing extension
+src/runinfo.py         commit, versions, runtime and memory records
+scripts/               data checks, report tables, interim baseline
+results/sample/        outputs of python main.py
+results/full/          outputs of the full-data runs
+tests/                 unit tests
+docs/                  interim report
 ```
-
-## Data
-
-RouterBench (`withmartian/routerbench`, file `routerbench_0shot.pkl`). The dataset page lists no license; the RouterBench code repository is MIT. We don't redistribute the data: `data/raw/` and `data/cache/` are git-ignored, and `data/download.py` fetches the file from Hugging Face.
