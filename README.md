@@ -45,7 +45,7 @@ The two-model results were produced at commit `557f64e` (tag `results-freeze`), 
 
 ## Environment
 
-- **Tested on:** Python 3.14.6, macOS 26.6.2, Apple silicon (arm64), CPU only (`results/sample/run_info.json`, `results/full/run_info.json`). The multi-model runs were made on macOS 27.2.1 (`results/full/multimodel/run_info_*.json`). Not tested on Linux or Windows.
+- **Tested on:** Python 3.14.6, macOS 26.6.2, Apple silicon (arm64), CPU only (`results/sample/run_info.json`, `results/full/run_info.json`). The multi-model runs were made on macOS 27.2.1 (`results/full/multimodel/run_info_*.json`). The sample run was also checked on Linux (Debian 13 in Docker, arm64); the full run wasn't. Not tested on Windows.
 - **No GPU, no credentials.** Only `data/download.py` and `src/embed.py` use the network; `python main.py` and everything else run offline.
 - **Dependencies:** pinned in [`requirements.txt`](requirements.txt): numpy 2.5.5, pandas 3.1.1, scikit-learn 1.9.1, matplotlib 3.11.2, huggingface_hub 2.4.0 and pytest 9.2.0, plus what they pull in. The packages for computing embeddings are separate (see [Embeddings](#2-embeddings)); the sample run doesn't need them.
 
@@ -82,7 +82,7 @@ From [`results/sample/summary.md`](results/sample/summary.md):
 | Lift over random, logistic regression: TF-IDF / hand-built / embedding | +0.0213 / +0.0232 / +0.0124 |
 | Lift over random, kNN: TF-IDF / hand-built / embedding | +0.0259 / +0.0269 / +0.0332 |
 
-On the tested machine, a fresh clone reproduces every number in `results/sample/` exactly; only the runtime, memory, commit and timestamp fields change. [TODO: tolerance on other machines, not measured yet.]
+On the tested machine, a fresh clone reproduces every number in `results/sample/` exactly; only the runtime, memory, commit and timestamp fields change. On Linux (Debian 13 in Docker on the same Mac, Python 3.14.6, the pinned packages), every run chose the same hyperparameters and every value in the table above came out the same; a few other numbers, mostly the random forest's, moved slightly because floating-point arithmetic differs between platforms.
 
 ### Output locations
 
