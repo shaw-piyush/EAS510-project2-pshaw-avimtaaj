@@ -231,31 +231,16 @@ We compared three feature sets and six routers for choosing between a cheap and 
   - Splits (`src/splits.py`) and the TF-IDF and hand-built features (`src/features.py`).
   - The logistic regression, kNN and k-means routers.
   - The experiment runner, analysis and summaries (`src/experiment.py`, `src/analysis.py`, `src/summary.py`), `main.py` and the interim baseline.
-  - The README, the full runs and the results freeze.
+  - The interim update (`docs/interim_report.md`), the README, the full runs and the results freeze.
 - **Avimta Ajit Shahane:**
   - The routing metrics, reference policies and plots (`src/metrics.py`, `src/policies.py`, `src/plots.py`).
   - The MiniLM embeddings (`src/embed.py`).
   - The bundled sample (`data/make_sample.py`).
   - The gradient boosting, random forest and MLP routers.
   - The multi-model extension (`src/multimodel.py`) and the report tables (`scripts/report_tables.py`).
-- **Both:** the scope, the data decisions D1–D11 and this report. [Confirm who drafted the interim update.]
+- **Both:** the scope, the data decisions D1–D11 and this report.
 
-**AI assistance.**
-
-- **Tools.** Claude (Anthropic), used by Piyush through claude.ai and Claude Code. [Avimta: name the tools you used and what they did, or state that you used none.]
-- **What it contributed.**
-  - Planning documents: the roadmap, the task split and the written specifications for each member's modules.
-  - Code for Piyush's modules, drafted and tested in Claude Code against those specifications.
-  - Evidence summaries behind the data decisions, and reviews of code and pull requests.
-  - A fresh-clone check of the sample run.
-  - The first full draft of this report's text, written from the files under `results/`.
-  - Claude Code was not allowed to commit or push; both members made every commit themselves.
-- **How it was checked.**
-  - Every decision was made by the team.
-  - The code has a test suite (154 tests pass on a clean install), and every result comes from runs the team executed (`run_info.json` records the commit of each run).
-  - Every number in this report was checked against the named file under `results/`.
-  - References were checked against their arXiv pages.
-  - Both members reviewed and edited the report text. [Edit to describe what you changed.]
+**AI assistance.** Piyush used Claude (Anthropic) through claude.ai and Claude Code. Avimta also used Claude Code for her own work. Claude drafted the planning documents and module specifications, drafted and tested code for Piyush's modules, summarized evidence for the data decisions, reviewed code and pull requests, ran fresh-clone and Linux checks of the sample run, drafted the README, wrote the first draft of this report from the files under `results/`, and merged the two members' report drafts. Claude Code could not commit or push. The team made every decision and every commit, ran every experiment, checked every number against `results/`, and reviewed and edited the report text: Piyush revised the Background, Data, Methodology and Contributions, and Avimta the Abstract, Introduction, Results, Discussion and Conclusion.
 
 ## References
 
